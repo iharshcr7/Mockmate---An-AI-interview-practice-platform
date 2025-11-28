@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Profile | Interview Practice Platform</title>
+  <link rel="stylesheet" href="../styles/home.css">
+  <style>
+    .profile-container {
+      max-width: 800px;
+      margin: 40px auto 0;
+    }
+    .profile-card {
+      background: rgba(255, 255, 255, 0.4);
+      backdrop-filter: blur(25px);
+      padding: 40px;
+      border-radius: 20px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+      margin-bottom: 30px;
+    }
+    .profile-header {
+      text-align: center;
+      margin-bottom: 40px;
+    }
+    .profile-avatar {
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #4dd0e1, #00bfa5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 20px;
+      font-size: 48px;
+      color: white;
+      font-weight: 700;
+    }
+    .profile-name {
+      font-size: 28px;
+      font-weight: 700;
+      color: #0b3c49;
+      margin-bottom: 5px;
+    }
+    .profile-email {
+      font-size: 16px;
+      color: #666;
+    }
+    .profile-section {
+      margin-bottom: 30px;
+    }
+    .profile-section-title {
+      font-size: 20px;
+      font-weight: 600;
+      color: #0b3c49;
+      margin-bottom: 15px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid rgba(0, 191, 165, 0.2);
+    }
+    .profile-info-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 15px 0;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+    }
+    .profile-info-label {
+      font-size: 15px;
+      color: #666;
+      font-weight: 500;
+    }
+    .profile-info-value {
+      font-size: 15px;
+      color: #333;
+      font-weight: 600;
+      text-align: right;
+      max-width: 60%;
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 20px;
+      margin-top: 20px;
+    }
+    .stat-card {
+      background: rgba(255, 255, 255, 0.6);
+      padding: 20px;
+      border-radius: 15px;
+      text-align: center;
+    }
+    .stat-value {
+      font-size: 32px;
+      font-weight: 700;
+      color: #00bfa5;
+      margin-bottom: 5px;
+    }
+    .stat-label {
+      font-size: 14px;
+      color: #666;
+    }
+    .logout-btn {
+      background: #f44336;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 30px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.3s;
+      width: 100%;
+      margin-top: 20px;
+    }
+    .logout-btn:hover {
+      opacity: 0.9;
+    }
+  </style>
+</head>
+<body>
+  <!-- Navbar -->
+  <header class="navbar">
+    <div class="logo">
+      <img src="../assets/logo-1.png" alt="MockMate Logo" />
+      <h2>MockMate</h2>
+    </div>
+    <nav>
+      <a href="/home">Dashboard</a>
+      <a href="/practice">Practice</a>
+      <a href="/test">Test</a>
+      <a href="/interview-history">Interview History</a>
+      <a href="/profile" class="active">Profile</a>
+    </nav>
+  </header>
+
+  <!-- Main Section -->
+  <main class="dashboard">
+    <h1>My Profile</h1>
+    <p class="subtitle">Manage your account and view your statistics</p>
+
+    <div class="profile-container">
+      <div class="profile-card">
+        <div class="profile-header">
+          <div class="profile-avatar" id="avatarInitial">U</div>
+          <div class="profile-name" id="userName">Loading...</div>
+          <div class="profile-email" id="userEmail">Loading...</div>
+        </div>
+
+        <div class="profile-section">
+          <div class="profile-section-title">Account Information</div>
+          <div class="profile-info-item">
+            <span class="profile-info-label">Name</span>
+            <span class="profile-info-value" id="infoName">-</span>
+          </div>
+          <div class="profile-info-item">
+            <span class="profile-info-label">Email</span>
+            <span class="profile-info-value" id="infoEmail">-</span>
+          </div>
+          <div class="profile-info-item">
+            <span class="profile-info-label">Role</span>
+            <span class="profile-info-value" id="infoRole">-</span>
+          </div>
+        </div>
+
+        <div class="profile-section">
+          <div class="profile-section-title">Education & Experience</div>
+          <div class="profile-info-item">
+            <span class="profile-info-label">University</span>
+            <span class="profile-info-value" id="infoUniversity">-</span>
+          </div>
+          <div class="profile-info-item">
+            <span class="profile-info-label">Qualification</span>
+            <span class="profile-info-value" id="infoQualification">-</span>
+          </div>
+          <div class="profile-info-item">
+            <span class="profile-info-label">Experience</span>
+            <span class="profile-info-value" id="infoExperience">-</span>
+          </div>
+        </div>
+
+        <div class="profile-section">
+          <div class="profile-section-title">Interview Statistics</div>
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-value" id="totalInterviews">0</div>
+              <div class="stat-label">Total Interviews</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-value" id="completedInterviews">0</div>
+              <div class="stat-label">Completed</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-value" id="avgScore">-</div>
+              <div class="stat-label">Avg Score</div>
+            </div>
+          </div>
+        </div>
+
+        <button class="logout-btn" onclick="handleLogout()">Logout</button>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    async function loadProfile() {
+      try {
+        const [userResponse, historyResponse] = await Promise.all([
+          fetch('/api/me'),
+          fetch('/api/interview_history')
+        ]);
+
+        if (userResponse.status === 401 || historyResponse.status === 401) {
+          window.location.href = '/login';
+          return;
+        }
+
+        const user = await userResponse.json();
+        const interviews = await historyResponse.json();
+
+        console.log('User data:', user);
+        console.log('Interview history:', interviews);
+
+        // Update user info
+        const initial = user.name ? user.name.charAt(0).toUpperCase() : 'U';
+        document.getElementById('avatarInitial').textContent = initial;
+        document.getElementById('userName').textContent = user.name || 'User';
+        document.getElementById('userEmail').textContent = user.email || '';
+        document.getElementById('infoName').textContent = user.name || '-';
+        document.getElementById('infoEmail').textContent = user.email || '-';
+        document.getElementById('infoRole').textContent = user.role ? user.role.charAt(0).toUpperCase() + user.role.slice(1) : '-';
+
+        // Update education and experience fields
+        document.getElementById('infoUniversity').textContent = user.university || 'Not provided';
+        document.getElementById('infoQualification').textContent = user.qualification || 'Not provided';
+        document.getElementById('infoExperience').textContent = user.experience || 'Not provided';
+
+        // Update statistics
+        const totalInterviews = interviews.length;
+        const completedInterviews = interviews.filter(i => i.status === 'completed').length;
+        const scores = interviews
+          .filter(i => i.average_score !== null && i.average_score !== undefined)
+          .map(i => i.average_score);
+        const avgScore = scores.length > 0 
+          ? (scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(1)
+          : '-';
+
+        document.getElementById('totalInterviews').textContent = totalInterviews;
+        document.getElementById('completedInterviews').textContent = completedInterviews;
+        document.getElementById('avgScore').textContent = avgScore === '-' ? '-' : avgScore + '%';
+      } catch (error) {
+        console.error('Error loading profile:', error);
+        alert('Error loading profile. Please try again.');
+      }
+    }
+
+    async function handleLogout() {
+      if (!confirm('Are you sure you want to logout?')) {
+        return;
+      }
+      
+      try {
+        const response = await fetch('/api/logout', { method: 'POST' });
+        if (response.ok) {
+          window.location.href = '/login';
+        } else {
+          alert('Error logging out. Please try again.');
+        }
+      } catch (error) {
+        console.error('Error logging out:', error);
+        alert('Network error. Please try again.');
+      }
+    }
+
+    // Load profile on page load
+    loadProfile();
+  </script>
+</body>
+</html>

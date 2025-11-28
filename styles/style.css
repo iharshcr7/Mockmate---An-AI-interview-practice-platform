@@ -1,0 +1,271 @@
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap');
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Poppins', sans-serif;
+  background: linear-gradient(135deg, #e3f2fd, #c8e6f9);
+  color: #000;
+  overflow-x: hidden;
+}
+
+.container {
+  width: 100%;
+  min-height: 100vh;
+  padding: 30px 80px;
+  position: relative;
+}
+
+/* Header */
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.logo img {
+  height: 65px;
+  width: auto;
+}
+
+nav {
+  display: flex;
+  gap: 40px;
+}
+
+nav a {
+  text-decoration: none;
+  color: #333;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+  transition: 0.3s;
+}
+
+nav a.active {
+  font-weight: 700;
+}
+
+nav a:hover {
+  color: #00bfa5;
+}
+
+.auth-buttons {
+  display: flex;
+  gap: 10px;
+}
+
+.login-btn {
+  background: linear-gradient(90deg, #4dd0e1, #00bfa5);
+  color: #fff;
+  border: none;
+  padding: 10px 25px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: 0.3s;
+}
+
+.login-btn:hover {
+  opacity: 0.9;
+}
+
+/* Main Section */
+main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 70px;
+  flex-wrap: wrap;
+}
+
+.text-section {
+  flex: 1;
+  min-width: 300px;
+  max-width: 500px;
+}
+
+.text-section h1 {
+  font-size: 64px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: #111;
+  margin-bottom: 20px;
+}
+
+.text-section p {
+  font-size: 18px;
+  color: #555;
+  margin-bottom: 30px;
+  line-height: 1.6;
+}
+
+.preorder-btn {
+  background-color: #6ddad3;
+  color: white;
+  border: none;
+  padding: 14px 30px;
+  border-radius: 6px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  cursor: pointer;
+  transition: 0.3s;
+  font-weight: 600;
+}
+
+.preorder-btn:hover {
+  background-color: #4cc0b8;
+}
+
+/* Image Section */
+.image-section {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+  min-width: 350px;
+}
+
+.scooter-img {
+  width: 420px;
+  max-width: 100%;
+  height: auto;
+  object-fit: contain;
+  filter: drop-shadow(0px 10px 20px rgba(0, 0, 0, 0.25));
+}
+
+.ev-text {
+  position: absolute;
+  top: 45%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 110px;
+  color: rgba(255, 255, 255, 0.4);
+  font-weight: 700;
+  z-index: -1;
+  letter-spacing: 5px;
+}
+
+/* Stats Section */
+.stats {
+  display: flex;
+  justify-content: center;
+  gap: 80px;
+  background: rgba(255, 255, 255, 0.7);
+  border-radius: 15px;
+  padding: 25px 50px;
+  margin-top: 50px;
+  max-width: 600px;
+  margin-left: auto;
+  margin-right: auto;
+  box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+}
+
+.stats h3 {
+  font-weight: 700;
+  font-size: 22px;
+  color: #111;
+}
+
+.stats p {
+  font-size: 14px;
+  color: #555;
+}
+
+/* Navigation Arrows */
+.nav-arrows {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 40px;
+  color: #555;
+  font-weight: 500;
+  max-width: 1000px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* Side Label */
+.side-label {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  writing-mode: vertical-rl;
+  text-align: center;
+  background: linear-gradient(180deg, #9be2e8, #67d3d8);
+  color: white;
+  padding: 35px 12px;
+  border-top-left-radius: 20px;
+  border-bottom-left-radius: 20px;
+}
+
+.side-label p {
+  margin: 15px 0;
+  letter-spacing: 2px;
+  font-weight: 500;
+}
+
+/* Responsive Design */
+@media (max-width: 992px) {
+  main {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .text-section {
+    margin-bottom: 40px;
+  }
+
+  .ev-text {
+    font-size: 80px;
+  }
+
+  .stats {
+    flex-direction: column;
+    gap: 25px;
+  }
+}
+
+@media (max-width: 600px) {
+  .container {
+    padding: 20px;
+  }
+
+  header {
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  nav {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 20px;
+  }
+
+  .text-section h1 {
+    font-size: 48px;
+  }
+
+  .stats {
+    width: 90%;
+  }
+}
+/* Page Swipe Animation */
+@keyframes swipeIn {
+  from {
+    opacity: 0;
+    transform: translateX(80px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.page-content {
+  animation: swipeIn 0.7s ease forwards;
+}

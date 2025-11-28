@@ -1,0 +1,177 @@
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap');
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Poppins', sans-serif;
+  background: linear-gradient(135deg, #e3f2fd, #c8e6f9);
+  color: #000;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Navbar */
+.navbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: rgba(255, 255, 255, 0.3);
+  backdrop-filter: blur(20px);
+  padding: 20px 50px;
+  border-radius: 0 0 20px 20px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.logo img {
+  height: 45px;
+  width: 45px;
+}
+
+.logo h2 {
+  font-weight: 700;
+  color: #0b3c49;
+  letter-spacing: 1px;
+}
+
+nav {
+  display: flex;
+  gap: 30px;
+}
+
+nav a {
+  text-decoration: none;
+  color: #333;
+  font-weight: 500;
+  transition: 0.3s;
+}
+
+nav a:hover,
+nav a.active {
+  color: #00bfa5;
+  font-weight: 600;
+}
+
+/* Main Dashboard Section */
+.dashboard {
+  padding: 60px 80px;
+  text-align: center;
+}
+
+.dashboard h1 {
+  font-size: 34px;
+  font-weight: 700;
+}
+
+.subtitle {
+  margin-top: 5px;
+  font-size: 16px;
+  color: #666;
+}
+
+/* Card Container */
+.card-container {
+  display: flex;
+  justify-content: center;
+  gap: 40px;
+  margin-top: 60px;
+  flex-wrap: wrap;
+}
+
+/* Individual Card */
+.card {
+  background: rgba(255, 255, 255, 0.4);
+  backdrop-filter: blur(25px);
+  padding: 30px 25px;
+  border-radius: 20px;
+  width: 280px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+  transition: 0.3s;
+  text-align: left;
+}
+
+.card:hover {
+  transform: translateY(-5px);
+}
+
+.card h3 {
+  font-size: 20px;
+  font-weight: 600;
+  margin-bottom: 15px;
+}
+
+/* Progress Card */
+.progress-bar {
+  background: rgba(255, 255, 255, 0.6);
+  border-radius: 10px;
+  height: 15px;
+  width: 100%;
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+
+.progress-fill {
+  background: linear-gradient(90deg, #4dd0e1, #00bfa5);
+  height: 100%;
+  border-radius: 10px;
+  transition: 0.5s;
+}
+
+/* Recent Interviews */
+.card ul {
+  list-style: none;
+  padding-left: 0;
+  font-size: 15px;
+  line-height: 1.8;
+  color: #333;
+}
+
+/* Suggestions */
+.card p {
+  font-size: 15px;
+  color: #444;
+  line-height: 1.6;
+}
+
+/* Choose Button */
+.choose-btn-container {
+  text-align: center;
+  margin-top: 60px;
+}
+
+.choose-btn {
+  background: linear-gradient(90deg, #4dd0e1, #00bfa5);
+  color: white;
+  border: none;
+  border-radius: 10px;
+  padding: 15px 30px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+.choose-btn:hover {
+  opacity: 0.9;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .navbar {
+    flex-direction: column;
+    gap: 15px;
+  }
+  .card-container {
+    flex-direction: column;
+    align-items: center;
+  }
+}

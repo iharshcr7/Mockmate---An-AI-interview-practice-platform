@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Interview History | MockMate</title>
+  <link rel="stylesheet" href="../styles/home.css">
+  <style>
+    .history-container { max-width: 1200px; margin: 40px auto; padding: 0 20px; }
+    .history-header { margin-bottom: 30px; }
+    .history-header h1 { color: #0b3c49; margin-bottom: 10px; }
+    .interview-card { background: #fff; border-radius: 12px; padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); transition: transform 0.2s; }
+    .interview-card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .interview-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+    .interview-title { font-size: 20px; font-weight: 600; color: #0b3c49; }
+    .interview-badge { padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; text-transform: uppercase; }
+    .badge-easy { background: #e8f5e9; color: #2e7d32; }
+    .badge-medium { background: #fff3e0; color: #ef6c00; }
+    .badge-hard { background: #ffebee; color: #c62828; }
+    .interview-meta { display: flex; gap: 20px; color: #666; font-size: 14px; margin-bottom: 15px; }
+    .interview-stats { display: flex; gap: 30px; }
+    .stat-item { text-align: center; }
+    .stat-value { font-size: 24px; font-weight: 700; color: #00bfa5; }
+    .stat-label { font-size: 12px; color: #999; text-transform: uppercase; }
+    .view-details-btn { background: linear-gradient(90deg, #4dd0e1, #00bfa5); color: #fff; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: 600; margin-top: 10px; }
+    .view-details-btn:hover { opacity: 0.9; }
+    .empty-state { text-align: center; padding: 60px 20px; color: #999; }
+    .empty-state img { width: 200px; margin-bottom: 20px; opacity: 0.5; }
+    .loading { text-align: center; padding: 40px; color: #999; }
+    
+    /* Modal styles */
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: none; align-items: center; justify-content: center; z-index: 1000; }
+    .modal-content { background: #fff; width: 90%; max-width: 800px; max-height: 90vh; border-radius: 16px; overflow: hidden; }
+    .modal-header { background: linear-gradient(90deg, #4dd0e1, #00bfa5); color: #fff; padding: 20px; display: flex; justify-content: space-between; align-items: center; }
+    .modal-body { padding: 20px; max-height: calc(90vh - 80px); overflow-y: auto; }
+    .close-btn { background: none; border: none; color: #fff; font-size: 24px; cursor: pointer; }
+    .response-item { border-bottom: 1px solid #eee; padding: 20px 0; }
+    .response-item:last-child { border-bottom: none; }
+    .question-text { font-weight: 600; color: #0b3c49; margin-bottom: 10px; }
+    .transcript { background: #f5f5f5; padding: 15px; border-radius: 8px; margin: 10px 0; }
+    .feedback-scores { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin: 15px 0; }
+    .score-box { background: #f9f9f9; padding: 12px; border-radius: 8px; text-align: center; }
+    .score-box .score { font-size: 24px; font-weight: 700; color: #00bfa5; }
+    .score-box .label { font-size: 12px; color: #666; }
+  </style>
+</head>
+<body>
+  <!-- Navbar -->
+  <header class="navbar">
+    <div class="logo">
+      <img src="../assets/logo-1.png" alt="MockMate Logo" />
+      <h2>MockMate</h2>
+    </div>
+    <nav>
+      <a href="/home">Dashboard</a>
+      <a href="#" id="practiceLink">Practice</a>
+      <a href="#" id="testLink">Test</a>
+      <a href="/history" class="active">Interview History</a>
+      <a href="/profile">Profile</a>
+      <button id="logoutBtn" style="background:none;border:1px solid #fff;color:#fff;padding:8px 16px;border-radius:6px;cursor:pointer;margin-left:10px;">Logout</button>
+    </nav>
+  </header>
+
+  <div class="history-container">
+    <div class="history-header">
+      <h1>Interview History</h1>
+      <p style="color:#666;">Review your past interviews and track your progress</p>
+    </div>
+
+    <div id="historyList" class="loading">
+      <p>Loading your interview history...</p>
+    </div>
+  </div>
+
+  <!-- Detail Modal -->
+  <div id="detailModal" class="modal-backdrop">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="modalTitle">Interview Details</h2>
+        <button class="close-btn" onclick="closeModal()">&times;</button>
+      </div>
+      <div class="modal-body" id="modalBody">
+        Loading...
+      </div>
+    </div>
+  </div>
+
+  <script>
+    async function checkAuth() {
+      try {
+        const res = await fetch('/api/me');
+        if (!res.ok) {
+          window.location.href = '/login';
+          return null;
+        }
+        return await res.json();
+      } catch (err) {
+        window.location.href = '/login';
+        return null;
+      }
+    }
+
+    async function loadHistory() {
+      const user = await checkAuth();
+      if (!user) return;
+
+      try {
+        const res = await fetch('/api/interview_history');
+        if (!res.ok) throw new Error('Failed to load history');
+        
+        const interviews = await res.json();
+        const listDiv = document.getElementById('historyList');
+
+        if (interviews.length === 0) {
+          listDiv.innerHTML = `
+            <div class="empty-state">
+              <img src="../assets/interview-guy.png" alt="No interviews" />
+              <h2>No Interviews Yet</h2>
+              <p>Start your first interview to see your history here</p>
+              <button onclick="window.location.href='/home'" class="view-details-btn">Start Interview</button>
+            </div>
+          `;
+          return;
+        }
+
+        listDiv.innerHTML = interviews.map(interview => {
+          const badgeClass = interview.difficulty === 'easy' ? 'badge-easy' : 
+                            interview.difficulty === 'hard' ? 'badge-hard' : 'badge-medium';
+          const date = new Date(interview.start_time).toLocaleDateString('en-US', { 
+            year: 'numeric', month: 'short', day: 'numeric' 
+          });
+          const time = new Date(interview.start_time).toLocaleTimeString('en-US', { 
+            hour: '2-digit', minute: '2-digit' 
+          });
+          
+          return `
+            <div class="interview-card">
+              <div class="interview-header">
+                <div class="interview-title">${interview.job_role}</div>
+                <span class="interview-badge ${badgeClass}">${interview.difficulty}</span>
+              </div>
+              <div class="interview-meta">
+                <span>📅 ${date}</span>
+                <span>🕐 ${time}</span>
+                <span>📊 Status: ${interview.status}</span>
+              </div>
+              <div class="interview-stats">
+                <div class="stat-item">
+                  <div class="stat-value">${interview.response_count || 0}</div>
+                  <div class="stat-label">Questions</div>
+                </div>
+                <div class="stat-item">
+                  <div class="stat-value">${interview.average_score !== null ? interview.average_score : 'N/A'}</div>
+                  <div class="stat-label">Avg Score</div>
+                </div>
+              </div>
+              <button class="view-details-btn" onclick="viewDetails(${interview.interview_id})">View Details</button>
+            </div>
+          `;
+        }).join('');
+      } catch (err) {
+        console.error('Error loading history:', err);
+        document.getElementById('historyList').innerHTML = `
+          <div class="empty-state">
+            <h2>Error Loading History</h2>
+            <p>Please try again later</p>
+          </div>
+        `;
+      }
+    }
+
+    async function viewDetails(interviewId) {
+      const modal = document.getElementById('detailModal');
+      const modalBody = document.getElementById('modalBody');
+      const modalTitle = document.getElementById('modalTitle');
+      
+      modal.style.display = 'flex';
+      modalBody.innerHTML = '<p style="text-align:center;padding:40px;">Loading...</p>';
+      
+      try {
+        const res = await fetch(`/api/interview_detail/${interviewId}`);
+        if (!res.ok) throw new Error('Failed to load details');
+        
+        const interview = await res.json();
+        
+        modalTitle.textContent = `${interview.job_role} - ${interview.difficulty}`;
+        
+        if (!interview.responses || interview.responses.length === 0) {
+          modalBody.innerHTML = '<p style="text-align:center;color:#999;">No responses recorded</p>';
+          return;
+        }
+        
+        modalBody.innerHTML = interview.responses.map((resp, idx) => {
+          const question = resp.question ? resp.question.question_text : 'Question not available';
+          const feedback = resp.feedback || {};
+          
+          return `
+            <div class="response-item">
+              <h3 style="color:#00bfa5;margin-bottom:10px;">Question ${idx + 1}</h3>
+              <div class="question-text">${question}</div>
+              
+              <div class="transcript">
+                <strong>Your Response:</strong><br>
+                ${resp.transcript || 'No transcript available'}
+              </div>
+              
+              <div style="margin:10px 0;">
+                <strong>Duration:</strong> ${resp.duration ? resp.duration.toFixed(1) : 0}s | 
+                <strong>Filler Words:</strong> ${resp.filler_count || 0} | 
+                <strong>Overall Score:</strong> ${resp.ai_score || 'N/A'}
+              </div>
+              
+              ${feedback.grammar_score ? `
+                <div class="feedback-scores">
+                  <div class="score-box">
+                    <div class="score">${feedback.grammar_score}</div>
+                    <div class="label">Grammar</div>
+                  </div>
+                  <div class="score-box">
+                    <div class="score">${feedback.tone_score}</div>
+                    <div class="label">Tone</div>
+                  </div>
+                  <div class="score-box">
+                    <div class="score">${feedback.pace_score}</div>
+                    <div class="label">Pace</div>
+                  </div>
+                  <div class="score-box">
+                    <div class="score">${feedback.confidence_score}</div>
+                    <div class="label">Confidence</div>
+                  </div>
+                  <div class="score-box">
+                    <div class="score">${feedback.structure_score}</div>
+                    <div class="label">Structure</div>
+                  </div>
+                </div>
+                
+                ${feedback.suggestions ? `
+                  <div style="background:#f0f9ff;padding:15px;border-radius:8px;margin-top:10px;">
+                    <strong style="color:#0b3c49;">Suggestions:</strong><br>
+                    ${feedback.suggestions.split('\n').map(s => `• ${s}`).join('<br>')}
+                  </div>
+                ` : ''}
+              ` : ''}
+            </div>
+          `;
+        }).join('');
+      } catch (err) {
+        console.error('Error loading details:', err);
+        modalBody.innerHTML = '<p style="text-align:center;color:#f44336;">Error loading details</p>';
+      }
+    }
+
+    function closeModal() {
+      document.getElementById('detailModal').style.display = 'none';
+    }
+
+    // Close modal on backdrop click
+    document.getElementById('detailModal').addEventListener('click', (e) => {
+      if (e.target.id === 'detailModal') {
+        closeModal();
+      }
+    });
+
+    // Logout handler
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+      try {
+        await fetch('/api/logout', { method: 'POST' });
+        window.location.href = '/login';
+      } catch (err) {
+        console.error('Logout error:', err);
+        window.location.href = '/login';
+      }
+    });
+
+    // Practice/Test links
+    document.getElementById('practiceLink').addEventListener('click', (e) => {
+      e.preventDefault();
+      alert('Practice mode coming soon!');
+    });
+
+    document.getElementById('testLink').addEventListener('click', (e) => {
+      e.preventDefault();
+      alert('Test mode coming soon!');
+    });
+
+    // Load history on page load
+    loadHistory();
+  </script>
+</body>
+</html>

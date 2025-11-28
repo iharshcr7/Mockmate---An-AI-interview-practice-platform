@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard | Interview Practice Platform</title>
+  <link rel="stylesheet" href="home.css" />
+</head>
+<body>
+  <!-- Navbar -->
+  <header class="navbar">
+    <div class="logo">
+      <img src="logo-1.png" alt="MockMate Logo" />
+      <h2>MockMate</h2>
+    </div>
+    <nav>
+      <a href="#" class="active">Dashboard</a>
+      <a href="#">Practice</a>
+      <a href="#">Test</a>
+      <a href="#">Interview History</a>
+      <a href="#">Profile</a>
+    </nav>
+  </header>
+
+  <!-- Main Section -->
+  <main class="dashboard">
+    <h1>Welcome Back 👋</h1>
+    <p class="subtitle">Here's an overview of your interview preparation progress</p>
+
+    <div class="card-container">
+      <!-- Card 1: Progress -->
+      <div class="card">
+        <h3>Progress</h3>
+        <div class="progress-bar">
+          <div class="progress-fill" style="width: 68%;"></div>
+        </div>
+        <p>You’ve completed <strong>68%</strong> of your current goal.</p>
+      </div>
+
+      <!-- Card 2: Recent Interviews -->
+      <div class="card">
+        <h3>Recent Interviews</h3>
+        <ul>
+          <li>🗓️ Front-End Developer - Yesterday</li>
+          <li>🗓️ Data Analyst - 3 days ago</li>
+          <li>🗓️ Product Manager - Last Week</li>
+        </ul>
+      </div>
+
+      <!-- Card 3: Suggestions -->
+      <div class="card">
+        <h3>Suggestions</h3>
+        <p>💡 Focus on behavioral questions this week.</p>
+        <p>🧠 Try a timed test to improve response speed.</p>
+        <p>🎤 Record your next session for better feedback.</p>
+      </div>
+    </div>
+
+    <!-- Choose Interview Type Button -->
+    <div class="choose-btn-container">
+      <button class="choose-btn">Choose Interview Type</button>
+    </div>
+  </main>
+</body>
+</html>

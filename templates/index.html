@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Interview Practice Platform</title>
+  <link rel="stylesheet" href="../styles/style.css">
+
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <header>
+      <div class="logo">
+        <img src="../assets/logo.png" alt="Platform Logo">
+      </div>
+      <nav>
+        <a href="/" class="active">Home</a>
+        <a href="/about">About</a>
+        <a href="/help">Help</a>
+        <a href="/trydemo">Try Demo</a>
+      </nav>
+<div class="auth-buttons">
+  <a href="/login">
+    <button class="login-btn">Login</button>
+  </a>
+  <a href="/signup">
+    <button class="login-btn" style="margin-left:10px;">Sign Up</button>
+  </a>
+</div>
+
+    </header>
+
+    <!-- Main Section -->
+    <main class="page-content">
+      <div class="text-section">
+        <h1>Master Your Interviews</h1>
+        <p>
+          Practice real-world interview scenarios with instant feedback and
+          expert-designed questions tailored to your role and experience level.
+        </p>
+        <button class="preorder-btn" onclick="window.location.href='/trydemo'">Try Demo</button>
+      </div>
+
+      <div class="image-section">
+        <img src="../assets/interview-guy.png" alt="Interview Practice Illustration" class="scooter-img">
+        <div class="ev-text">INTERVIEW</div>
+      </div>
+    </main>
+
+
+    <!-- Side Label -->
+    <div class="side-label">
+      <p>MOCKMATE</p>
+      <p>PRACTICE - SMART</p>
+    </div>
+  </div>
+
+  <!-- Optional: Add a slight fade delay for smoother first load -->
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      document.querySelector(".page-content").style.opacity = "0";
+      setTimeout(() => {
+        document.querySelector(".page-content").style.transition = "opacity 0.8s ease";
+        document.querySelector(".page-content").style.opacity = "1";
+      }, 150);
+    });
+  </script>
+</body>
+</html>

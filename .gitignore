@@ -1,0 +1,13 @@
+# Virtual env
+interview_env/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# VS Code
+.vscode/
+
+# Model weights / large files
+*.pt
+*.h5

@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Interview History | Interview Practice Platform</title>
+  <link rel="stylesheet" href="../styles/home.css">
+  <style>
+    .history-container {
+      max-width: 1000px;
+      margin: 40px auto 0;
+      text-align: left;
+    }
+    .history-item {
+      background: rgba(255, 255, 255, 0.4);
+      backdrop-filter: blur(25px);
+      padding: 25px;
+      border-radius: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+      transition: 0.3s;
+      cursor: pointer;
+    }
+    .history-item:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.15);
+    }
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 15px;
+    }
+    .history-title {
+      font-size: 20px;
+      font-weight: 600;
+      color: #0b3c49;
+    }
+    .history-date {
+      font-size: 14px;
+      color: #666;
+    }
+    .history-details {
+      display: flex;
+      gap: 30px;
+      flex-wrap: wrap;
+      margin-top: 15px;
+    }
+    .history-detail-item {
+      display: flex;
+      flex-direction: column;
+    }
+    .history-detail-label {
+      font-size: 12px;
+      color: #666;
+      margin-bottom: 5px;
+    }
+    .history-detail-value {
+      font-size: 16px;
+      font-weight: 600;
+      color: #333;
+    }
+    .history-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+    .mini-btn {
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid #0b3c49;
+      background: #fff;
+      color: #0b3c49;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .mini-btn.primary {
+      background: linear-gradient(90deg, #4dd0e1, #00bfa5);
+      color: #fff;
+      border: none;
+    }
+    .score-badge {
+      display: inline-block;
+      padding: 5px 12px;
+      border-radius: 20px;
+      font-size: 14px;
+      font-weight: 600;
+      background: linear-gradient(90deg, #4dd0e1, #00bfa5);
+      color: white;
+    }
+    .status-badge {
+      display: inline-block;
+      padding: 5px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .status-completed {
+      background: #4caf50;
+      color: white;
+    }
+    .status-in-progress {
+      background: #ff9800;
+      color: white;
+    }
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: #666;
+    }
+    .empty-state p {
+      font-size: 16px;
+      margin-top: 10px;
+    }
+    .duration-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 15px;
+      background: rgba(13, 110, 253, 0.1);
+      color: #0d6efd;
+      font-size: 13px;
+      font-weight: 500;
+    }
+  </style>
+</head>
+<body>
+  <!-- Navbar -->
+  <header class="navbar">
+    <div class="logo">
+      <img src="../assets/logo-1.png" alt="MockMate Logo" />
+      <h2>MockMate</h2>
+    </div>
+    <nav>
+      <a href="/home">Dashboard</a>
+      <a href="/practice">Practice</a>
+      <a href="/test">Test</a>
+      <a href="/interview-history" class="active">Interview History</a>
+      <a href="/profile">Profile</a>
+    </nav>
+  </header>
+
+  <!-- Main Section -->
+  <main class="dashboard">
+    <h1>Interview History</h1>
+    <p class="subtitle">Review your past interview sessions and track your progress</p>
+
+    <div class="history-container" id="historyContainer">
+      <div class="empty-state">
+        <p>Loading your interview history...</p>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    function parseUtc(dateStr) {
+      if (!dateStr) return null;
+      const normalized = dateStr.endsWith('Z') ? dateStr : `${dateStr}Z`;
+      return new Date(normalized);
+    }
+
+    async function loadInterviewHistory() {
+      try {
+        const response = await fetch('/api/interview_history');
+        if (response.status === 401) {
+          window.location.href = '/login';
+          return;
+        }
+        
+        if (!response.ok) {
+          throw new Error('Failed to load interview history');
+        }
+        
+        const interviews = await response.json();
+        console.log('Interview history loaded:', interviews);
+        
+        const container = document.getElementById('historyContainer');
+        
+        if (interviews.length === 0) {
+          container.innerHTML = `
+            <div class="empty-state">
+              <h3 style="color: #0b3c49; margin-bottom: 10px;">No Interviews Yet</h3>
+              <p>Start practicing to see your interview history here.</p>
+              <button class="choose-btn" onclick="window.location.href='/home'" style="margin-top: 20px; background: linear-gradient(90deg, #4dd0e1, #00bfa5); color: white; border: none; padding: 12px 30px; border-radius: 10px; cursor: pointer; font-weight: 600;">Start Interview</button>
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = interviews.map(interview => {
+          // Timestamps are stored in UTC; parse as UTC then render in the user's local time.
+          const startDate = parseUtc(interview.start_time);
+          const endDate = interview.end_time ? parseUtc(interview.end_time) : null;
+          
+          const formattedDate = startDate ? startDate.toLocaleString(undefined, { 
+            year: 'numeric', 
+            month: 'short', 
+            day: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit'
+          }) : 'Unknown date';
+          
+          // Calculate duration
+          let duration = '';
+          if (endDate && interview.status === 'completed') {
+            const durationMs = endDate - startDate;
+            const minutes = Math.floor(durationMs / 60000);
+            const seconds = Math.floor((durationMs % 60000) / 1000);
+            duration = `${minutes}m ${seconds}s`;
+          }
+          
+          const statusClass = interview.status === 'completed' ? 'status-completed' : 'status-in-progress';
+          const statusText = interview.status === 'completed' ? 'Completed' : 'In Progress';
+          
+          return `
+            <div class="history-item" onclick="viewInterviewDetails(${interview.interview_id})">
+              <div class="history-header">
+                <div>
+                  <div class="history-title">${interview.job_role}</div>
+                  <div class="history-date">${formattedDate}</div>
+                </div>
+                <span class="status-badge ${statusClass}">${statusText}</span>
+              </div>
+              <div class="history-details">
+                <div class="history-detail-item">
+                  <span class="history-detail-label">Difficulty</span>
+                  <span class="history-detail-value">${interview.difficulty.charAt(0).toUpperCase() + interview.difficulty.slice(1)}</span>
+                </div>
+                <div class="history-detail-item">
+                  <span class="history-detail-label">Questions Answered</span>
+                  <span class="history-detail-value">${interview.response_count || 0}</span>
+                </div>
+                ${interview.average_score ? `
+                <div class="history-detail-item">
+                  <span class="history-detail-label">Average Score</span>
+                  <span class="score-badge">${interview.average_score.toFixed(1)}%</span>
+                </div>
+                ` : ''}
+                ${duration ? `
+                <div class="history-detail-item">
+                  <span class="history-detail-label">Duration</span>
+                  <span class="duration-badge">${duration}</span>
+                </div>
+                ` : ''}
+              </div>
+              <div class="history-actions" onclick="event.stopPropagation();">
+                <button class="mini-btn primary" onclick="goToAnswers(${interview.interview_id});">View Answers</button>
+                <button class="mini-btn" onclick="goToFeedback(${interview.interview_id});">View Feedback</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      } catch (error) {
+        console.error('Error loading interview history:', error);
+        document.getElementById('historyContainer').innerHTML = `
+          <div class="empty-state">
+            <h3 style="color: #d32f2f; margin-bottom: 10px;">Error Loading History</h3>
+            <p>Unable to load your interview history. Please try again later.</p>
+            <button class="choose-btn" onclick="location.reload()" style="margin-top: 20px; background: #d32f2f; color: white; border: none; padding: 12px 30px; border-radius: 10px; cursor: pointer; font-weight: 600;">Retry</button>
+          </div>
+        `;
+      }
+    }
+
+    function viewInterviewDetails(interviewId) {
+      // Preserve existing click; currently no dedicated detail page
+      alert(`Interview ID: ${interviewId}\n\nUse the View Answers or View Feedback buttons for more details.`);
+    }
+
+    function goToAnswers(id){
+      window.location.href = `/interview-answers?id=${id}`;
+    }
+    function goToFeedback(id){
+      window.location.href = `/interview-feedback?id=${id}`;
+    }
+
+    // Load interview history on page load
+    loadInterviewHistory();
+  </script>
+</body>
+</html>

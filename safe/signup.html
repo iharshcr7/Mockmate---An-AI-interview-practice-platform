@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign Up | Interview Practice Platform</title>
+  <link rel="stylesheet" href="signup.css" />
+</head>
+<body>
+  <div class="signup-container">
+    
+    <!-- Header Logo Section -->
+    <header class="signup-header">
+      <img src="logo-1.png" alt="Platform Logo" class="signup-logo" />
+      <h1>MockMate</h1>
+    </header>
+
+    <!-- Signup Card -->
+    <div class="signup-card">
+      <div class="sphere sphere-top"></div>
+      <div class="sphere sphere-bottom"></div>
+
+      <h2>SIGN UP</h2>
+      <form>
+        <div class="form-grid">
+          <div class="input-group">
+            <label>Full Name</label>
+            <input type="text" placeholder="Enter your full name" required />
+          </div>
+
+          <div class="input-group">
+            <label>Email</label>
+            <input type="email" placeholder="Enter your email" required />
+          </div>
+
+          <div class="input-group">
+            <label>Password</label>
+            <input type="password" placeholder="Enter your password" required />
+          </div>
+
+          <div class="input-group">
+            <label>Confirm Password</label>
+            <input type="password" placeholder="Confirm your password" required />
+          </div>
+
+          <div class="input-group">
+            <label>Qualification</label>
+            <input type="text" placeholder="e.g. B.Tech in Computer Science" required />
+          </div>
+
+          <div class="input-group">
+            <label>Experience</label>
+            <select required>
+              <option value="" disabled selected>Select experience</option>
+              <option>Fresher</option>
+              <option>1 Year</option>
+              <option>2 Years</option>
+              <option>3 Years</option>
+              <option>4+ Years</option>
+            </select>
+          </div>
+
+          <div class="input-group full-width">
+            <label>University</label>
+            <input type="text" placeholder="Enter your university name" required />
+          </div>
+        </div>
+
+        <button type="submit">Create Account</button>
+        <p class="login-text">Already have an account? <a href="login.html">Login</a></p>
+      </form>
+    </div>
+  </div>
+</body>
+</html>

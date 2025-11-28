@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Interview | MockMate</title>
+  <link rel="stylesheet" href="../styles/style.css" />
+  <style>
+    .stage{display:grid;grid-template-columns:1fr 320px;gap:24px;align-items:start;margin-top:20px}
+    .video-wrap{position:relative;border-radius:16px;overflow:hidden;background:#000}
+    video{width:100%;height:auto;display:block;filter:contrast(1.05) brightness(0.95)}
+    .badge{position:absolute;top:10px;left:10px;background:rgba(0,0,0,.6);color:#fff;padding:6px 10px;border-radius:20px;font-size:13px}
+    .caption{position:absolute;bottom:0;left:0;right:0;padding:14px;color:#fff;background:linear-gradient(180deg,transparent,rgba(0,0,0,.75));font-weight:600}
+    .controls{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+    .btn{border:none;border-radius:10px;padding:10px 16px;cursor:pointer;background:#fff;border:1px solid #cfd8dc}
+    .btn.primary{background:linear-gradient(90deg,#4dd0e1,#00bfa5);color:#fff;border:none}
+    .panel{background:rgba(255,255,255,.8);backdrop-filter:blur(10px);border-radius:16px;padding:18px}
+    .metric{display:flex;justify-content:space-between;margin:8px 0}
+    .bar{height:8px;background:#e6edf1;border-radius:6px;overflow:hidden}
+    .fill{height:100%;background:linear-gradient(90deg,#4dd0e1,#00bfa5);width:0}
+    .answer{margin-top:12px}
+    .answer textarea{width:100%;min-height:90px;border:1px solid #e0e0e0;border-radius:10px;padding:10px}
+    @media(max-width:900px){.stage{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="logo"><img src="../assets/logo.png" alt="Logo" /></div>
+      <nav>
+        <a href="/">Home</a>
+        <a href="#" class="active">Interview</a>
+      </nav>
+    </header>
+
+    <main class="page-content">
+      <h2 style="margin-bottom:8px;">Question <span id="qIndex">{{ index }}</span> / <span id="qTotal">{{ total }}</span></h2>
+      {% if limit_note %}
+      <div style="margin:8px 0 14px; padding:10px 12px; border-radius:10px; background:#fff3cd; color:#664d03; border:1px solid #ffe69c;">
+        {{ limit_note }}
+      </div>
+      {% endif %}
+      <h3 id="qText">{{ question }}</h3>
+
+      <div class="stage">
+        <div>
+          <div class="video-wrap">
+            <video id="cam" autoplay playsinline muted></video>
+            <div class="badge" style="top:10px;right:10px;left:auto;"><span id="currentTime">00:00:00</span></div>
+            <div class="badge">Answer: <span id="timer">0.0</span>s</div>
+            <div class="caption" id="qCaption">{{ question }}</div>
+          </div>
+
+          <div class="controls">
+            <button class="btn primary" id="speakBtn">Speak</button>
+            <button class="btn" id="stopBtn">Stop</button>
+            <button class="btn" id="feedbackBtn">Get Feedback</button>
+            <button class="btn" id="prevBtn">Previous</button>
+            <button class="btn" id="nextBtn">Next</button>
+            <button class="btn" id="voiceToggleBtn" title="Toggle system voice for questions">Mute Voice</button>
+            <button class="btn primary" id="completeBtn" style="background: linear-gradient(90deg,#ff6b6b,#ee5a6f);">Complete Interview</button>
+          </div>
+
+          <div class="answer">
+            <h4>Your Answer</h4>
+            <textarea id="answerBox" placeholder="Speech-to-text via your browser. Ensure mic permissions."></textarea>
+            <div style="margin-top:6px;color:#666">Words: <span id="wordCount">0</span> • WPM: <span id="wpm">0</span></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="panel">
+            <h3>Live Feedback</h3>
+            <div class="metric"><span>Pace</span><span id="paceLabel">—</span></div>
+            <div class="bar"><div class="fill" id="paceBar"></div></div>
+            <div class="metric"><span>Fillers</span><span id="fillerLabel">0</span></div>
+            <div class="bar"><div class="fill" id="fillerBar"></div></div>
+            <div class="metric"><span>Smile</span><span id="smileLabel">—</span></div>
+            <div class="bar"><div class="fill" id="smileBar"></div></div>
+          </div>
+          <div class="panel" style="margin-top:14px;">
+            <h3>Server Feedback</h3>
+            <div>Overall: <strong id="overall">—</strong></div>
+            <ul id="suggestions" style="margin-top:10px; padding-left:18px;"></ul>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const video = document.getElementById('cam');
+    const qText = document.getElementById('qText');
+    const qCaption = document.getElementById('qCaption');
+    const qIndex = document.getElementById('qIndex');
+    const qTotal = document.getElementById('qTotal');
+    const timerEl = document.getElementById('timer');
+    const speakBtn = document.getElementById('speakBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const prevBtn = document.getElementById('prevBtn');
+    const feedbackBtn = document.getElementById('feedbackBtn');
+    const voiceToggleBtn = document.getElementById('voiceToggleBtn');
+    const answerBox = document.getElementById('answerBox');
+    const wordCountEl = document.getElementById('wordCount');
+    const wpmEl = document.getElementById('wpm');
+    const paceBar = document.getElementById('paceBar');
+    const fillerBar = document.getElementById('fillerBar');
+    const smileBar = document.getElementById('smileBar');
+    const paceLabel = document.getElementById('paceLabel');
+    const fillerLabel = document.getElementById('fillerLabel');
+    const smileLabel = document.getElementById('smileLabel');
+    const overallEl = document.getElementById('overall');
+    const suggestionsEl = document.getElementById('suggestions');
+
+    // Text-to-Speech (system reads questions)
+    let speakEnabled = true;
+    function speakQuestion(text){
+      try { window.speechSynthesis.cancel(); } catch(e) {}
+      if(!('speechSynthesis' in window) || !speakEnabled) return;
+      const u = new SpeechSynthesisUtterance(String(text||''));
+      u.lang = 'en-US';
+      u.rate = 1.0; // speed
+      u.pitch = 1.0; // tone
+      window.speechSynthesis.speak(u);
+    }
+    voiceToggleBtn.onclick = () => {
+      speakEnabled = !speakEnabled;
+      voiceToggleBtn.textContent = speakEnabled ? 'Mute Voice' : 'Unmute Voice';
+      if(!speakEnabled){ try{ window.speechSynthesis.cancel(); }catch(e){} }
+    };
+
+    // Webcam
+    let mediaStream = null;
+    let mediaRecorder = null;
+    let audioChunks = [];
+
+    navigator.mediaDevices.getUserMedia({video:true,audio:true}).then(stream=>{
+      mediaStream = stream;
+      video.srcObject = stream;
+      try{
+        mediaRecorder = new MediaRecorder(stream, { mimeType: 'audio/webm' });
+        mediaRecorder.ondataavailable = (e)=>{ if(e.data && e.data.size > 0) audioChunks.push(e.data); };
+        mediaRecorder.onstop = async ()=>{
+          if(!audioChunks.length) return;
+          const blob = new Blob(audioChunks, { type: 'audio/webm' });
+          audioChunks = [];
+          await transcribeBlob(blob);
+        };
+      }catch(e){
+        console.warn('MediaRecorder not available', e);
+      }
+    }).catch(err=>{
+      console.error('Camera/Mic error', err);
+      alert('Please allow camera and microphone access to continue.');
+    });
+
+    // Session elapsed timer (starts at 0 when the interview page loads)
+    const sessionStart = Date.now();
+    function formatElapsed(ms){
+      const totalSeconds = Math.floor(ms/1000);
+      const hours = String(Math.floor(totalSeconds/3600)).padStart(2,'0');
+      const minutes = String(Math.floor((totalSeconds%3600)/60)).padStart(2,'0');
+      const seconds = String(totalSeconds%60).padStart(2,'0');
+      return `${hours}:${minutes}:${seconds}`;
+    }
+    function updateCurrentTime() {
+      const elapsed = Date.now() - sessionStart;
+      document.getElementById('currentTime').textContent = formatElapsed(elapsed);
+    }
+    const sessionInterval = setInterval(updateCurrentTime, 1000);
+    updateCurrentTime(); // Initial call
+
+    // Speech Recognition (Web Speech API) + Whisper backend
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recog=null, recognizing=false, startTs=0, words=0, interval=null, frameInterval=null, smiles=[];
+
+    function startTimers(){
+      startTs = Date.now();
+      if(interval) clearInterval(interval);
+      interval = setInterval(()=>{
+        const sec = (Date.now()-startTs)/1000; timerEl.textContent = sec.toFixed(1);
+        const text = answerBox.value.trim();
+        words = text? text.split(/\s+/).length : 0;
+        wordCountEl.textContent = words;
+        const wpm = words/Math.max(1,sec)*60; wpmEl.textContent = Math.round(wpm);
+        paceLabel.textContent = Math.round(wpm)+' WPM';
+        paceBar.style.width = Math.min(100, Math.max(0, (wpm/200)*100))+'%';
+        const fillers = (text.toLowerCase().match(/\b(um|uh|like|you know|so|actually|basically|literally)\b/g)||[]).length;
+        fillerLabel.textContent = fillers;
+        fillerBar.style.width = Math.min(100, fillers*10)+'%';
+      }, 300);
+
+      if(frameInterval) clearInterval(frameInterval);
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      frameInterval = setInterval(async()=>{
+        if(!video.videoWidth) return;
+        canvas.width = 640; canvas.height = Math.round(640*video.videoHeight/video.videoWidth);
+        ctx.drawImage(video,0,0,canvas.width,canvas.height);
+        const dataURL = canvas.toDataURL('image/jpeg', 0.7);
+        try{
+          const res = await fetch('/api/analyze_frame',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:dataURL})});
+          const j = await res.json();
+          if(j && typeof j.happy === 'number'){
+            smiles.push(j.happy);
+            const smile = Math.min(1, Math.max(0, j.happy));
+            smileBar.style.width = (smile*100)+'%';
+            smileLabel.textContent = (smile*100).toFixed(0)+'%';
+          }
+        }catch(e){ /* network or server issue; ignore per tick */ }
+      }, 1200);
+    }
+
+    function stopTimers(){
+      if(interval) clearInterval(interval);
+      if(frameInterval) clearInterval(frameInterval);
+    }
+
+    function startSpeech(){
+      if(recognizing) return;
+      if(SpeechRecognition){
+        recog = new SpeechRecognition();
+        recog.continuous = true; recog.interimResults = true; recog.lang = 'en-US';
+        recognizing = true; answerBox.value=''; smiles=[]; startTimers();
+        recog.onresult = (ev)=>{
+          let final = '';
+          for(let i=ev.resultIndex;i<ev.results.length;i++){
+            const r = ev.results[i];
+            if(r.isFinal) final += r[0].transcript + ' ';
+          }
+          if(final) answerBox.value = (answerBox.value + ' ' + final).trim();
+        };
+        recog.onend = ()=>{ recognizing=false; };
+        recog.start();
+      }else{
+        recognizing = true; answerBox.value=''; smiles=[]; startTimers();
+      }
+      // Start recording for Whisper transcription
+      if(mediaRecorder && mediaRecorder.state === 'inactive'){
+        audioChunks = [];
+        mediaRecorder.start();
+      }
+    }
+
+    function stopSpeech(){
+      if(recog){ try{recog.stop();}catch{} }
+      recognizing=false; stopTimers();
+      if(mediaRecorder && mediaRecorder.state === 'recording'){
+        mediaRecorder.stop();
+      }
+    }
+
+    speakBtn.onclick = startSpeech;
+    stopBtn.onclick = stopSpeech;
+
+    nextBtn.onclick = async ()=>{
+      // Auto-save current answer before moving
+      stopSpeech();
+      await saveResponse();
+      
+      const res = await fetch('/api/next_question',{method:'POST'});
+      const j = await res.json();
+      if(j.done){ 
+        alert('All questions answered! Click "Complete Interview" to finish.');
+        return; 
+      }
+      qIndex.textContent = j.index; qTotal.textContent = j.total; qText.textContent = j.question; qCaption.textContent = j.question; 
+      answerBox.value=''; timerEl.textContent='0.0'; overallEl.textContent='—'; suggestionsEl.innerHTML='';
+      smiles=[]; 
+      speakQuestion(j.question);
+    };
+
+    prevBtn.onclick = async ()=>{
+      // Auto-save current answer before moving
+      stopSpeech();
+      await saveResponse();
+      
+      const res = await fetch('/api/prev_question',{method:'POST'});
+      const j = await res.json();
+      qIndex.textContent = j.index; qTotal.textContent = j.total; qText.textContent = j.question; qCaption.textContent = j.question; 
+      answerBox.value=''; timerEl.textContent='0.0'; overallEl.textContent='—'; suggestionsEl.innerHTML='';
+      smiles=[];
+      speakQuestion(j.question);
+    };
+
+    // Save response and get feedback
+    async function saveResponse(){
+      const sec = parseFloat(timerEl.textContent)||0;
+      const transcript = answerBox.value.trim();
+      if(!transcript || sec < 1){
+        console.log('No answer to save (empty or too short)');
+        return null;
+      }
+      const payload = { transcript: transcript, duration_sec: sec, expressions: smiles };
+      try{
+        const res = await fetch('/api/score',{method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)});
+        const j = await res.json();
+        if(j.overall!==undefined){
+          overallEl.textContent = j.overall;
+          suggestionsEl.innerHTML = '';
+          (j.suggestions||[]).forEach(s=>{ const li=document.createElement('li'); li.textContent=s; suggestionsEl.appendChild(li); });
+          console.log('✓ Response saved! Score:', j.overall);
+          return j;
+        }
+      }catch(e){
+        console.error('Error saving response:', e);
+      }
+      return null;
+    }
+
+    feedbackBtn.onclick = async ()=>{
+      await saveResponse();
+    };
+
+    // Complete Interview button
+    const completeBtn = document.getElementById('completeBtn');
+    completeBtn.onclick = async ()=>{
+      stopSpeech();
+      
+      // Save current answer if any
+      await saveResponse();
+      
+      if(!confirm('Are you sure you want to complete this interview? This will finalize your session.')){
+        return;
+      }
+      
+      completeBtn.disabled = true;
+      completeBtn.textContent = 'Completing...';
+      
+      try{
+        const res = await fetch('/api/complete_interview', {method:'POST', headers:{'Content-Type':'application/json'}});
+        const j = await res.json();
+        
+        if(res.ok && j.success){
+          alert('Interview completed successfully! Redirecting to home...');
+          clearInterval(sessionInterval);
+          window.location.href = '/home';
+        }else{
+          alert('Error: ' + (j.error || 'Failed to complete interview'));
+          completeBtn.disabled = false;
+          completeBtn.textContent = 'Complete Interview';
+        }
+      }catch(e){
+        alert('Network error. Please try again.');
+        completeBtn.disabled = false;
+        completeBtn.textContent = 'Complete Interview';
+      }
+    };
+
+    // Speak initial question
+    speakQuestion(qText.textContent);
+
+    // Transcribe recorded audio with Whisper backend
+    async function transcribeBlob(blob){
+      return new Promise(resolve=>{
+        const reader = new FileReader();
+        reader.onloadend = async ()=>{
+          try{
+            const base64 = reader.result;
+            const res = await fetch('/api/transcribe',{
+              method:'POST',
+              headers:{'Content-Type':'application/json'},
+              body: JSON.stringify({audio: base64})
+            });
+            if(res.ok){
+              const j = await res.json();
+              if(j.transcript){
+                answerBox.value = j.transcript.trim();
+                const text = answerBox.value;
+                words = text ? text.split(/\s+/).length : 0;
+                wordCountEl.textContent = words;
+              }
+            }
+          }catch(err){
+            console.error('Transcription error', err);
+          }
+          resolve();
+        };
+        reader.readAsDataURL(blob);
+      });
+    }
+  </script>
+</body>
+</html>

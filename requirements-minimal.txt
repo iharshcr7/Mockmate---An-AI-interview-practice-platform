@@ -1,0 +1,11 @@
+# Minimal requirements for database functionality
+Flask>=3.0.0
+Werkzeug>=3.0.1
+SQLAlchemy>=2.0.23
+PyMySQL>=1.1.0
+python-dotenv>=1.0.0
+
+#  speech/transcription
+openai-whisper>=20231117
+pydub>=0.25.1
+google-cloud-speech>=2.24.1

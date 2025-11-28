@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Interview Answers | MockMate</title>
+  <link rel="stylesheet" href="../styles/home.css">
+  <style>
+    .container { max-width: 1100px; margin: 30px auto; padding: 0 16px; }
+    .card { background: rgba(255,255,255,0.85); border-radius: 16px; padding: 18px; margin-bottom: 14px; box-shadow: 0 8px 20px rgba(0,0,0,0.08); }
+    .meta { text-align:center; margin-bottom:18px; }
+    .meta h2 { margin:6px 0; color:#0b3c49; }
+    .meta p { margin:4px 0; color:#446; }
+    .q-item { margin-bottom:12px; }
+    .q-title { font-weight:600; color:#0b3c49; }
+    .ans { margin-top:6px; padding:10px 12px; background:#f6f9fb; border-radius:10px; border:1px solid #e2e8f0; white-space:pre-wrap; }
+    .pill { display:inline-block; padding:4px 10px; border-radius:999px; background:#e0f7fa; color:#00796b; font-weight:600; font-size:12px; margin:0 4px; }
+    .back-link { display:inline-flex; align-items:center; gap:6px; color:#0b3c49; text-decoration:none; font-weight:600; margin-bottom:10px; }
+  </style>
+</head>
+<body>
+  <header class="navbar">
+    <div class="logo">
+      <img src="../assets/logo-1.png" alt="MockMate Logo" />
+      <h2>MockMate</h2>
+    </div>
+    <nav>
+      <a href="/home">Dashboard</a>
+      <a href="/interview-history" class="active">Interview History</a>
+      <a href="/profile">Profile</a>
+    </nav>
+  </header>
+
+  <main class="dashboard">
+    <div class="container">
+      <a class="back-link" href="/interview-history">&#8592; Back to history</a>
+      <div id="content">
+        <div class="card">
+          <p>Loading answers...</p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    function parseUtc(dateStr) {
+      if (!dateStr) return null;
+      const normalized = dateStr.endsWith('Z') ? dateStr : `${dateStr}Z`;
+      return new Date(normalized);
+    }
+
+    function fmtDuration(start, end){
+      if(!start || !end) return '—';
+      const ms = end - start;
+      if (ms < 0) return '—';
+      const mins = Math.floor(ms/60000);
+      const secs = Math.floor((ms%60000)/1000);
+      return `${mins}m ${secs}s`;
+    }
+
+    async function loadAnswers(){
+      const params = new URLSearchParams(window.location.search);
+      const id = params.get('id');
+      const content = document.getElementById('content');
+      if(!id){
+        content.innerHTML = '<div class="card"><p>Missing interview id.</p></div>';
+        return;
+      }
+      try{
+        const res = await fetch(`/api/interview_detail/${id}`);
+        if(res.status === 401){ window.location.href='/login'; return; }
+        if(!res.ok) throw new Error('Failed to load interview');
+        const data = await res.json();
+        const start = parseUtc(data.start_time);
+        const end = parseUtc(data.end_time);
+        const duration = fmtDuration(start, end);
+        const when = start ? start.toLocaleString() : 'Unknown';
+
+        const answers = (data.responses || []).map((r, idx)=>{
+          const scoreBadge = (r.ai_score !== null && r.ai_score !== undefined)
+            ? `<span class="pill">Correctness: ${Number(r.ai_score).toFixed(0)}%</span>`
+            : '';
+          return `
+          <div class="q-item">
+            <div class="q-title">Q${idx+1}. ${r.question?.question_text || 'Question'}</div>
+            ${scoreBadge ? `<div style="margin:6px 0;">${scoreBadge}</div>` : ''}
+            <div class="ans">${r.transcript || '(No answer recorded)'}</div>
+          </div>
+          `;
+        }).join('') || '<p>No answers recorded.</p>';
+
+        content.innerHTML = `
+          <div class="card meta">
+            <div class="pill">${data.job_role || 'Interview'}</div>
+            <h2>${data.job_role || 'Interview'}</h2>
+            <p>${when}</p>
+            <p>Difficulty: <strong>${data.difficulty || '-'}</strong> &nbsp; | &nbsp; Duration: <strong>${duration}</strong></p>
+          </div>
+          <div class="card">
+            <h3 style="margin-bottom:12px;">Your Answers</h3>
+            ${answers}
+          </div>
+        `;
+      }catch(e){
+        console.error(e);
+        content.innerHTML = `<div class="card"><p>Error loading answers.</p></div>`;
+      }
+    }
+
+    loadAnswers();
+  </script>
+</body>
+</html>
