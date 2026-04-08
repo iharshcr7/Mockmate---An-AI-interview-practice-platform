@@ -65,8 +65,7 @@
             const data = await response.json();
             
             if (response.ok && data.success) {
-              // Success - redirect to home
-              window.location.href = '/home';
+              window.location.href = data.next_url || '/home';
             } else {
               // Show error
               errorDiv.textContent = data.error || 'Login failed';

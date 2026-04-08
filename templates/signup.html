@@ -124,8 +124,7 @@
             const data = await response.json();
             
             if (response.ok && data.success) {
-              // Success - redirect to dashboard
-              window.location.href = '/home';
+              window.location.href = data.next_url || '/face-register';
             } else {
               // Show error
               errorDiv.textContent = data.error || 'Signup failed';

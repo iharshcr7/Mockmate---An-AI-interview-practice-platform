@@ -22,6 +22,8 @@ class User(Base):
     university = Column(String(200), nullable=True)
     qualification = Column(String(100), nullable=True)
     experience = Column(String(200), nullable=True)
+    face_image_path = Column(String(255), nullable=True)
+    face_registered_at = Column(DateTime, nullable=True)
     
     __table_args__ = (
         CheckConstraint("role IN ('candidate', 'admin', 'recruiter')", name='check_user_role'),
@@ -38,7 +40,9 @@ class User(Base):
             'role': self.role,
             'university': self.university,
             'qualification': self.qualification,
-            'experience': self.experience
+            'experience': self.experience,
+            'face_registered': bool(self.face_image_path),
+            'face_registered_at': self.face_registered_at.isoformat() if self.face_registered_at else None,
         }
 
 

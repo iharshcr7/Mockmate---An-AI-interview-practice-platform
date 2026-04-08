@@ -4,88 +4,441 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Interview | MockMate</title>
-  <link rel="stylesheet" href="../styles/style.css" />
   <style>
-    .stage{display:grid;grid-template-columns:1fr 320px;gap:24px;align-items:start;margin-top:20px}
-    .video-wrap{position:relative;border-radius:16px;overflow:hidden;background:#000}
-    video{width:100%;height:auto;display:block;filter:contrast(1.05) brightness(0.95)}
-    .badge{position:absolute;top:10px;left:10px;background:rgba(0,0,0,.6);color:#fff;padding:6px 10px;border-radius:20px;font-size:13px}
-    .caption{position:absolute;bottom:0;left:0;right:0;padding:14px;color:#fff;background:linear-gradient(180deg,transparent,rgba(0,0,0,.75));font-weight:600}
-    .controls{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
-    .btn{border:none;border-radius:10px;padding:10px 16px;cursor:pointer;background:#fff;border:1px solid #cfd8dc}
-    .btn.primary{background:linear-gradient(90deg,#4dd0e1,#00bfa5);color:#fff;border:none}
-    .panel{background:rgba(255,255,255,.8);backdrop-filter:blur(10px);border-radius:16px;padding:18px}
-    .metric{display:flex;justify-content:space-between;margin:8px 0}
-    .bar{height:8px;background:#e6edf1;border-radius:6px;overflow:hidden}
-    .fill{height:100%;background:linear-gradient(90deg,#4dd0e1,#00bfa5);width:0}
-    .answer{margin-top:12px}
-    .answer textarea{width:100%;min-height:90px;border:1px solid #e0e0e0;border-radius:10px;padding:10px}
-    @media(max-width:900px){.stage{grid-template-columns:1fr}}
+    :root{
+      --bg:#dff1ff;
+      --card:#ffffff;
+      --text:#122033;
+      --muted:#63748a;
+      --line:#d8e6f2;
+      --teal:#27c3bc;
+      --blue:#315f93;
+      --green:#51c38a;
+      --red:#ff5f6d;
+      --shadow:0 14px 35px rgba(34, 74, 117, 0.14);
+      --radius:22px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:Segoe UI, Arial, sans-serif;
+      background:linear-gradient(180deg, #d9eeff 0%, #dff1ff 100%);
+      color:var(--text);
+    }
+    .page{
+      max-width:1280px;
+      margin:0 auto;
+      padding:22px 22px 28px;
+    }
+    .topbar{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      margin-bottom:18px;
+    }
+    .topbar h1{
+      margin:0;
+      font-size:26px;
+      font-weight:800;
+    }
+    .nav{
+      display:flex;
+      gap:28px;
+      align-items:center;
+    }
+    .nav a,.nav button{
+      border:none;
+      background:none;
+      text-decoration:none;
+      color:#1d2736;
+      font-size:15px;
+      cursor:pointer;
+      padding:0;
+    }
+    .layout{
+      display:grid;
+      grid-template-columns:minmax(0, 1.95fr) minmax(300px, 0.95fr);
+      gap:18px;
+      align-items:start;
+    }
+    .card{
+      background:rgba(255,255,255,.95);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      border:1px solid rgba(255,255,255,.7);
+    }
+    .main-card{
+      padding:24px;
+    }
+    .question-title{
+      margin:0 0 18px;
+      font-size:22px;
+      line-height:1.35;
+      font-weight:800;
+    }
+    .video-shell{
+      position:relative;
+      background:#060606;
+      border-radius:18px;
+      overflow:hidden;
+      aspect-ratio:16/9;
+      margin-bottom:16px;
+    }
+    .video-shell video{
+      width:100%;
+      height:100%;
+      object-fit:cover;
+      display:block;
+    }
+    .pill{
+      position:absolute;
+      top:14px;
+      padding:8px 13px;
+      border-radius:999px;
+      background:rgba(53,58,77,.82);
+      color:#fff;
+      font-size:14px;
+      font-weight:700;
+    }
+    .pill.left{left:14px}
+    .pill.right{right:14px}
+    .ai-chip{
+      position:absolute;
+      right:14px;
+      bottom:14px;
+      width:42px;
+      height:42px;
+      border-radius:14px;
+      background:linear-gradient(180deg,#6957d8,#463c85);
+      color:#fff;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-weight:800;
+      font-size:14px;
+      box-shadow:0 10px 20px rgba(54, 45, 112, 0.4);
+    }
+    .bot-row{
+      display:flex;
+      gap:12px;
+      align-items:flex-start;
+      margin-bottom:14px;
+    }
+    .avatar{
+      width:38px;
+      height:38px;
+      border-radius:50%;
+      background:#edf3f8;
+      color:#29445e;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      flex:0 0 auto;
+      font-size:18px;
+    }
+    .bubble-stack{
+      width:100%;
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+    }
+    .bubble{
+      border-radius:18px;
+      padding:13px 18px;
+      line-height:1.45;
+      font-size:15px;
+      box-shadow:inset 0 0 0 1px rgba(201, 217, 230, 0.75);
+    }
+    .bubble.question{
+      background:#f6f8fb;
+      color:#203248;
+    }
+    .bubble.answer{
+      background:#e6f1ff;
+      color:#244264;
+      position:relative;
+      padding-right:56px;
+      min-height:52px;
+    }
+    .bubble.answer::after{
+      content:"AI";
+      position:absolute;
+      right:14px;
+      top:50%;
+      transform:translateY(-50%);
+      width:30px;
+      height:30px;
+      border-radius:50%;
+      background:#3c71b8;
+      color:#fff;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-size:11px;
+      font-weight:800;
+    }
+    .answer-live{
+      white-space:pre-wrap;
+      word-break:break-word;
+    }
+    .answer-live.placeholder{
+      color:#7990a8;
+    }
+    .action-row{
+      display:flex;
+      flex-wrap:wrap;
+      gap:10px;
+      margin-top:8px;
+    }
+    .btn{
+      border:none;
+      border-radius:10px;
+      padding:12px 18px;
+      font-size:14px;
+      font-weight:700;
+      cursor:pointer;
+      box-shadow:0 4px 12px rgba(42, 67, 95, .08);
+    }
+    .btn.primary{background:#2f68a3;color:#fff}
+    .btn.green{background:#58c98d;color:#fff}
+    .btn.red{background:#f25e68;color:#fff}
+    .btn.light{background:#fff;color:#27384b;border:1px solid #d6e3ed}
+    .btn[disabled]{opacity:.55;cursor:not-allowed}
+    .side{
+      display:flex;
+      flex-direction:column;
+      gap:18px;
+    }
+    .side-card{
+      padding:18px 18px 20px;
+    }
+    .side-header{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      margin-bottom:16px;
+      font-weight:800;
+      font-size:16px;
+    }
+    .icon-box{
+      width:34px;
+      height:34px;
+      border-radius:10px;
+      background:#e9f8f6;
+      color:#1fa79f;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-size:17px;
+    }
+    .metric-label{
+      font-size:15px;
+      font-weight:700;
+      margin-bottom:8px;
+    }
+    .metric-row{
+      display:flex;
+      justify-content:space-between;
+      gap:10px;
+      margin:8px 0;
+      color:#2b3f56;
+      font-size:14px;
+    }
+    .track{
+      width:100%;
+      height:10px;
+      border-radius:999px;
+      background:#e8eef4;
+      overflow:hidden;
+      margin-bottom:14px;
+    }
+    .fill{
+      height:100%;
+      width:0%;
+      border-radius:999px;
+      background:linear-gradient(90deg, #4ac7c2, #3cc98d);
+      transition:width .25s ease;
+    }
+    .face-row{
+      display:flex;
+      align-items:center;
+      gap:12px;
+      margin-top:8px;
+      color:#4e6f2b;
+      font-size:15px;
+      font-weight:700;
+    }
+    .emoji{
+      width:36px;
+      height:36px;
+      border-radius:50%;
+      background:#fff7db;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-size:22px;
+      box-shadow:inset 0 0 0 1px rgba(230, 205, 108, .45);
+    }
+    .tips-list{
+      margin:0 0 18px 0;
+      padding-left:22px;
+      line-height:1.8;
+      color:#25374c;
+    }
+    .full-btn{
+      width:100%;
+      background:#2f5f95;
+      color:#fff;
+      border:none;
+      border-radius:12px;
+      padding:14px 16px;
+      font-size:16px;
+      font-weight:700;
+      cursor:pointer;
+      box-shadow:0 10px 22px rgba(43, 78, 121, .2);
+    }
+    .modal{
+      position:fixed;
+      inset:0;
+      display:none;
+      align-items:center;
+      justify-content:center;
+      background:rgba(17, 31, 49, .6);
+      z-index:2000;
+      padding:20px;
+    }
+    .modal.open{display:flex}
+    .modal-card{
+      width:min(460px,100%);
+      background:#fff;
+      border-radius:20px;
+      padding:24px;
+      box-shadow:0 24px 60px rgba(0,0,0,.25);
+    }
+    .modal-card h3{
+      margin:0 0 10px;
+      color:#7f1d1d;
+      font-size:23px;
+    }
+    .modal-card p{
+      margin:0 0 18px;
+      line-height:1.6;
+      color:#37485b;
+    }
+    @media(max-width:1050px){
+      .layout{grid-template-columns:1fr}
+      .side{order:2}
+    }
+    @media(max-width:640px){
+      .page{padding:16px}
+      .main-card,.side-card{padding:18px}
+      .question-title{font-size:19px}
+      .nav{gap:16px}
+      .action-row{gap:8px}
+      .btn{flex:1 1 calc(50% - 8px)}
+    }
   </style>
 </head>
 <body>
-  <div class="container">
-    <header>
-      <div class="logo"><img src="../assets/logo.png" alt="Logo" /></div>
-      <nav>
-        <a href="/">Home</a>
-        <a href="#" class="active">Interview</a>
-      </nav>
-    </header>
-
-    <main class="page-content">
-      <h2 style="margin-bottom:8px;">Question <span id="qIndex">{{ index }}</span> / <span id="qTotal">{{ total }}</span></h2>
-      {% if limit_note %}
-      <div style="margin:8px 0 14px; padding:10px 12px; border-radius:10px; background:#fff3cd; color:#664d03; border:1px solid #ffe69c;">
-        {{ limit_note }}
+  <div class="page">
+    <div class="topbar">
+      <h1>Interview</h1>
+      <div class="nav">
+        <a href="/home">Home</a>
+        <button id="logoutTopBtn" type="button">Log Out</button>
       </div>
-      {% endif %}
-      <h3 id="qText">{{ question }}</h3>
+    </div>
 
-      <div class="stage">
-        <div>
-          <div class="video-wrap">
-            <video id="cam" autoplay playsinline muted></video>
-            <div class="badge" style="top:10px;right:10px;left:auto;"><span id="currentTime">00:00:00</span></div>
-            <div class="badge">Answer: <span id="timer">0.0</span>s</div>
-            <div class="caption" id="qCaption">{{ question }}</div>
-          </div>
+    <div class="layout">
+      <section class="card main-card">
+        <h2 class="question-title" id="qText">{{ question }}</h2>
 
-          <div class="controls">
-            <button class="btn primary" id="speakBtn">Speak</button>
-            <button class="btn" id="stopBtn">Stop</button>
-            <button class="btn" id="feedbackBtn">Get Feedback</button>
-            <button class="btn" id="prevBtn">Previous</button>
-            <button class="btn" id="nextBtn">Next</button>
-            <button class="btn" id="voiceToggleBtn" title="Toggle system voice for questions">Mute Voice</button>
-            <button class="btn primary" id="completeBtn" style="background: linear-gradient(90deg,#ff6b6b,#ee5a6f);">Complete Interview</button>
-          </div>
+        <div class="video-shell">
+          <video id="cam" autoplay playsinline muted></video>
+          <div class="pill left">Duration: <span id="currentTime">00:00</span></div>
+          <div class="pill right">Q <span id="qIndex">{{ index }}</span>/<span id="qTotal">{{ total }}</span></div>
+          <div class="ai-chip">AI</div>
+        </div>
 
-          <div class="answer">
-            <h4>Your Answer</h4>
-            <textarea id="answerBox" placeholder="Speech-to-text via your browser. Ensure mic permissions."></textarea>
-            <div style="margin-top:6px;color:#666">Words: <span id="wordCount">0</span> • WPM: <span id="wpm">0</span></div>
+        <div class="bot-row">
+          <div class="avatar">👤</div>
+          <div class="bubble-stack">
+            <div class="bubble question" id="qCaption">{{ question }}</div>
+            <div class="bubble answer">
+              <div class="answer-live placeholder" id="answerLive">Your spoken answer will appear here automatically.</div>
+            </div>
           </div>
         </div>
 
-        <div>
-          <div class="panel">
-            <h3>Live Feedback</h3>
-            <div class="metric"><span>Pace</span><span id="paceLabel">—</span></div>
-            <div class="bar"><div class="fill" id="paceBar"></div></div>
-            <div class="metric"><span>Fillers</span><span id="fillerLabel">0</span></div>
-            <div class="bar"><div class="fill" id="fillerBar"></div></div>
-            <div class="metric"><span>Smile</span><span id="smileLabel">—</span></div>
-            <div class="bar"><div class="fill" id="smileBar"></div></div>
-          </div>
-          <div class="panel" style="margin-top:14px;">
-            <h3>Server Feedback</h3>
-            <div>Overall: <strong id="overall">—</strong></div>
-            <ul id="suggestions" style="margin-top:10px; padding-left:18px;"></ul>
-          </div>
+        <div class="action-row">
+          <button class="btn primary" id="speakBtn">Begin Speaking</button>
+          <button class="btn green" id="nextBtn">Next Question</button>
+          <button class="btn red" id="completeBtn">Complete & End Interview</button>
+          <button class="btn light" id="stopBtn">Pause</button>
+          <button class="btn light" id="prevBtn">Previous</button>
+          <button class="btn light" id="feedbackBtn">Request Deep Feedback</button>
+          <button class="btn light" id="voiceToggleBtn">Mute Voice</button>
         </div>
-      </div>
-    </main>
+      </section>
+
+      <aside class="side">
+        <section class="card side-card">
+          <div class="side-header">
+            <div class="icon-box">📊</div>
+            <span>Live Performance Metrics</span>
+          </div>
+
+          <div class="metric-label">Speaking Pace</div>
+          <div class="track"><div class="fill" id="paceBar"></div></div>
+
+          <div class="metric-row">
+            <span>Filler Words</span>
+            <span id="fillerLabel">0</span>
+          </div>
+          <div class="track"><div class="fill" id="fillerBar"></div></div>
+
+          <div class="metric-row">
+            <span>Speaking Time</span>
+            <span><span id="timer">0.0</span>s</span>
+          </div>
+          <div class="track"><div class="fill" id="smileBar"></div></div>
+
+          <div class="side-header" style="margin-top:8px">
+            <div class="icon-box" style="background:#fff6d9;color:#d29b12">🙂</div>
+            <span>Facial Expression Analysis</span>
+          </div>
+          <div class="face-row">
+            <div class="emoji">🙂</div>
+            <span id="smileLabel">Confident</span>
+          </div>
+        </section>
+
+        <section class="card side-card">
+          <div class="side-header">
+            <div class="icon-box" style="background:#eaf2ff;color:#2f68a3">💬</div>
+            <span>Session Feedback & Tips</span>
+          </div>
+          <ul class="tips-list" id="suggestions">
+            <li>Start speaking clearly and your transcript will appear live.</li>
+            <li>Keep answers structured and concise.</li>
+            <li>Use examples where helpful.</li>
+          </ul>
+          <div class="metric-row" style="font-weight:700;font-size:15px">
+            <span>Overall</span>
+            <span id="overall">—</span>
+          </div>
+          <button class="full-btn" id="feedbackBtnSecondary">Request Deep Feedback</button>
+        </section>
+      </aside>
+    </div>
+  </div>
+
+  <div class="modal" id="identityModal">
+    <div class="modal-card">
+      <h3>Interview Terminated</h3>
+      <p id="identityMessage">You are not the same person who logged in. This interview session has been terminated.</p>
+      <button class="btn primary" id="identityDismissBtn" style="width:100%">Return Home</button>
+    </div>
   </div>
 
   <script>
@@ -94,122 +447,167 @@
     const qCaption = document.getElementById('qCaption');
     const qIndex = document.getElementById('qIndex');
     const qTotal = document.getElementById('qTotal');
+    const currentTimeEl = document.getElementById('currentTime');
     const timerEl = document.getElementById('timer');
     const speakBtn = document.getElementById('speakBtn');
     const stopBtn = document.getElementById('stopBtn');
     const nextBtn = document.getElementById('nextBtn');
     const prevBtn = document.getElementById('prevBtn');
     const feedbackBtn = document.getElementById('feedbackBtn');
+    const feedbackBtnSecondary = document.getElementById('feedbackBtnSecondary');
     const voiceToggleBtn = document.getElementById('voiceToggleBtn');
-    const answerBox = document.getElementById('answerBox');
-    const wordCountEl = document.getElementById('wordCount');
-    const wpmEl = document.getElementById('wpm');
+    const completeBtn = document.getElementById('completeBtn');
+    const answerLive = document.getElementById('answerLive');
     const paceBar = document.getElementById('paceBar');
     const fillerBar = document.getElementById('fillerBar');
     const smileBar = document.getElementById('smileBar');
-    const paceLabel = document.getElementById('paceLabel');
     const fillerLabel = document.getElementById('fillerLabel');
     const smileLabel = document.getElementById('smileLabel');
     const overallEl = document.getElementById('overall');
     const suggestionsEl = document.getElementById('suggestions');
+    const identityModal = document.getElementById('identityModal');
+    const identityMessage = document.getElementById('identityMessage');
+    const identityDismissBtn = document.getElementById('identityDismissBtn');
 
-    // Text-to-Speech (system reads questions)
-    let speakEnabled = true;
-    function speakQuestion(text){
-      try { window.speechSynthesis.cancel(); } catch(e) {}
-      if(!('speechSynthesis' in window) || !speakEnabled) return;
-      const u = new SpeechSynthesisUtterance(String(text||''));
-      u.lang = 'en-US';
-      u.rate = 1.0; // speed
-      u.pitch = 1.0; // tone
-      window.speechSynthesis.speak(u);
-    }
-    voiceToggleBtn.onclick = () => {
-      speakEnabled = !speakEnabled;
-      voiceToggleBtn.textContent = speakEnabled ? 'Mute Voice' : 'Unmute Voice';
-      if(!speakEnabled){ try{ window.speechSynthesis.cancel(); }catch(e){} }
-    };
-
-    // Webcam
     let mediaStream = null;
     let mediaRecorder = null;
     let audioChunks = [];
+    let speakEnabled = true;
+    let recog = null;
+    let recognizing = false;
+    let startTs = 0;
+    let words = 0;
+    let interval = null;
+    let frameInterval = null;
+    let smiles = [];
+    let finalTranscript = '';
+    let interimTranscript = '';
+    let interviewTerminated = false;
 
-    navigator.mediaDevices.getUserMedia({video:true,audio:true}).then(stream=>{
-      mediaStream = stream;
-      video.srcObject = stream;
-      try{
-        mediaRecorder = new MediaRecorder(stream, { mimeType: 'audio/webm' });
-        mediaRecorder.ondataavailable = (e)=>{ if(e.data && e.data.size > 0) audioChunks.push(e.data); };
-        mediaRecorder.onstop = async ()=>{
-          if(!audioChunks.length) return;
-          const blob = new Blob(audioChunks, { type: 'audio/webm' });
-          audioChunks = [];
-          await transcribeBlob(blob);
-        };
-      }catch(e){
-        console.warn('MediaRecorder not available', e);
+    function setAnswerText(text, placeholder=false){
+      const value = String(text || '').trim();
+      if(value){
+        answerLive.textContent = value;
+        answerLive.classList.remove('placeholder');
+      }else{
+        answerLive.textContent = 'Your spoken answer will appear here automatically.';
+        answerLive.classList.add('placeholder');
       }
-    }).catch(err=>{
-      console.error('Camera/Mic error', err);
-      alert('Please allow camera and microphone access to continue.');
-    });
+    }
 
-    // Session elapsed timer (starts at 0 when the interview page loads)
-    const sessionStart = Date.now();
+    function getCurrentTranscript(){
+      return `${finalTranscript} ${interimTranscript}`.trim();
+    }
+
     function formatElapsed(ms){
       const totalSeconds = Math.floor(ms/1000);
-      const hours = String(Math.floor(totalSeconds/3600)).padStart(2,'0');
-      const minutes = String(Math.floor((totalSeconds%3600)/60)).padStart(2,'0');
+      const minutes = String(Math.floor(totalSeconds/60)).padStart(2,'0');
       const seconds = String(totalSeconds%60).padStart(2,'0');
-      return `${hours}:${minutes}:${seconds}`;
+      return `${minutes}:${seconds}`;
     }
-    function updateCurrentTime() {
-      const elapsed = Date.now() - sessionStart;
-      document.getElementById('currentTime').textContent = formatElapsed(elapsed);
-    }
-    const sessionInterval = setInterval(updateCurrentTime, 1000);
-    updateCurrentTime(); // Initial call
 
-    // Speech Recognition (Web Speech API) + Whisper backend
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    let recog=null, recognizing=false, startTs=0, words=0, interval=null, frameInterval=null, smiles=[];
+    function speakQuestion(text){
+      try { window.speechSynthesis.cancel(); } catch(e) {}
+      if(!('speechSynthesis' in window) || !speakEnabled) return;
+      const utterance = new SpeechSynthesisUtterance(String(text || ''));
+      utterance.lang = 'en-US';
+      utterance.rate = 1;
+      utterance.pitch = 1;
+      window.speechSynthesis.speak(utterance);
+    }
+
+    voiceToggleBtn.onclick = () => {
+      speakEnabled = !speakEnabled;
+      voiceToggleBtn.textContent = speakEnabled ? 'Mute Voice' : 'Unmute Voice';
+      if(!speakEnabled){
+        try { window.speechSynthesis.cancel(); } catch(e) {}
+      }
+    };
+
+    function updateButtonStates(){
+      if(recognizing){
+        speakBtn.textContent = 'Listening...';
+        speakBtn.disabled = true;
+        stopBtn.disabled = false;
+      }else{
+        speakBtn.textContent = 'Begin Speaking';
+        speakBtn.disabled = false;
+        stopBtn.disabled = false;
+      }
+    }
+
+    async function startCamera(){
+      try{
+        mediaStream = await navigator.mediaDevices.getUserMedia({video:true, audio:true});
+        video.srcObject = mediaStream;
+        try{
+          mediaRecorder = new MediaRecorder(mediaStream, { mimeType: 'audio/webm' });
+          mediaRecorder.ondataavailable = (e) => {
+            if(e.data && e.data.size > 0) audioChunks.push(e.data);
+          };
+          mediaRecorder.onstop = async () => {
+            if(!audioChunks.length) return;
+            const blob = new Blob(audioChunks, { type: 'audio/webm' });
+            audioChunks = [];
+            await transcribeBlob(blob);
+          };
+        }catch(e){
+          console.warn('MediaRecorder not available', e);
+        }
+      }catch(err){
+        console.error('Camera/Mic error', err);
+        alert('Please allow camera and microphone access to continue.');
+      }
+    }
+
+    const sessionStart = Date.now();
+    const sessionInterval = setInterval(() => {
+      currentTimeEl.textContent = formatElapsed(Date.now() - sessionStart);
+    }, 1000);
+    currentTimeEl.textContent = formatElapsed(0);
 
     function startTimers(){
       startTs = Date.now();
       if(interval) clearInterval(interval);
-      interval = setInterval(()=>{
-        const sec = (Date.now()-startTs)/1000; timerEl.textContent = sec.toFixed(1);
-        const text = answerBox.value.trim();
-        words = text? text.split(/\s+/).length : 0;
-        wordCountEl.textContent = words;
-        const wpm = words/Math.max(1,sec)*60; wpmEl.textContent = Math.round(wpm);
-        paceLabel.textContent = Math.round(wpm)+' WPM';
-        paceBar.style.width = Math.min(100, Math.max(0, (wpm/200)*100))+'%';
-        const fillers = (text.toLowerCase().match(/\b(um|uh|like|you know|so|actually|basically|literally)\b/g)||[]).length;
-        fillerLabel.textContent = fillers;
-        fillerBar.style.width = Math.min(100, fillers*10)+'%';
+      interval = setInterval(() => {
+        const sec = (Date.now() - startTs) / 1000;
+        const text = getCurrentTranscript();
+        timerEl.textContent = sec.toFixed(1);
+        words = text ? text.split(/\s+/).filter(Boolean).length : 0;
+        const wpm = words / Math.max(1, sec) * 60;
+        paceBar.style.width = Math.min(100, Math.max(0, (wpm / 170) * 100)) + '%';
+        const fillers = (text.toLowerCase().match(/\b(um|uh|like|you know|so|actually|basically|literally)\b/g) || []).length;
+        fillerLabel.textContent = fillers === 0 ? 'No fillers detected' : `${fillers}`;
+        fillerBar.style.width = Math.min(100, fillers * 12) + '%';
       }, 300);
 
       if(frameInterval) clearInterval(frameInterval);
       const canvas = document.createElement('canvas');
       const ctx = canvas.getContext('2d');
-      frameInterval = setInterval(async()=>{
-        if(!video.videoWidth) return;
-        canvas.width = 640; canvas.height = Math.round(640*video.videoHeight/video.videoWidth);
-        ctx.drawImage(video,0,0,canvas.width,canvas.height);
+      frameInterval = setInterval(async () => {
+        if(!video.videoWidth || interviewTerminated) return;
+        canvas.width = 640;
+        canvas.height = Math.round(640 * video.videoHeight / video.videoWidth);
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
         const dataURL = canvas.toDataURL('image/jpeg', 0.7);
         try{
-          const res = await fetch('/api/analyze_frame',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:dataURL})});
-          const j = await res.json();
-          if(j && typeof j.happy === 'number'){
-            smiles.push(j.happy);
-            const smile = Math.min(1, Math.max(0, j.happy));
-            smileBar.style.width = (smile*100)+'%';
-            smileLabel.textContent = (smile*100).toFixed(0)+'%';
+          const res = await fetch('/api/analyze_frame', {
+            method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({ image: dataURL })
+          });
+          const data = await res.json();
+          if(data && typeof data.happy === 'number'){
+            smiles.push(data.happy);
+            const smile = Math.min(1, Math.max(0, data.happy));
+            smileBar.style.width = (smile * 100) + '%';
+            smileLabel.textContent = smile >= 0.45 ? 'Confident' : smile >= 0.2 ? 'Composed' : 'Neutral';
           }
-        }catch(e){ /* network or server issue; ignore per tick */ }
-      }, 1200);
+          if(data && data.identity && data.identity.alert){
+            await terminateInterviewWithWarning(Math.min(1, Math.max(0, Number(data.identity.score || 0))));
+          }
+        }catch(e){}
+      }, 1400);
     }
 
     function stopTimers(){
@@ -218,25 +616,54 @@
     }
 
     function startSpeech(){
-      if(recognizing) return;
+      if(recognizing || interviewTerminated) return;
+      finalTranscript = '';
+      interimTranscript = '';
+      smiles = [];
+      setAnswerText('');
+      startTimers();
+
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
       if(SpeechRecognition){
         recog = new SpeechRecognition();
-        recog.continuous = true; recog.interimResults = true; recog.lang = 'en-US';
-        recognizing = true; answerBox.value=''; smiles=[]; startTimers();
-        recog.onresult = (ev)=>{
-          let final = '';
-          for(let i=ev.resultIndex;i<ev.results.length;i++){
-            const r = ev.results[i];
-            if(r.isFinal) final += r[0].transcript + ' ';
+        recog.continuous = true;
+        recog.interimResults = true;
+        recog.lang = 'en-US';
+        recognizing = true;
+        updateButtonStates();
+        recog.onresult = (event) => {
+          let nextFinal = finalTranscript;
+          let nextInterim = '';
+          for(let i = event.resultIndex; i < event.results.length; i++){
+            const transcript = event.results[i][0].transcript;
+            if(event.results[i].isFinal){
+              nextFinal += transcript + ' ';
+            }else{
+              nextInterim += transcript + ' ';
+            }
           }
-          if(final) answerBox.value = (answerBox.value + ' ' + final).trim();
+          finalTranscript = nextFinal.trim();
+          interimTranscript = nextInterim.trim();
+          setAnswerText(getCurrentTranscript());
         };
-        recog.onend = ()=>{ recognizing=false; };
-        recog.start();
+        recog.onerror = (event) => {
+          console.error('Speech recognition error', event.error);
+        };
+        recog.onend = () => {
+          recognizing = false;
+          updateButtonStates();
+        };
+        try{
+          recog.start();
+        }catch(e){
+          console.error('Speech recognition start failed', e);
+        }
       }else{
-        recognizing = true; answerBox.value=''; smiles=[]; startTimers();
+        recognizing = true;
+        updateButtonStates();
+        setAnswerText('Listening... your transcript will appear after processing.');
       }
-      // Start recording for Whisper transcription
+
       if(mediaRecorder && mediaRecorder.state === 'inactive'){
         audioChunks = [];
         mediaRecorder.start();
@@ -244,133 +671,39 @@
     }
 
     function stopSpeech(){
-      if(recog){ try{recog.stop();}catch{} }
-      recognizing=false; stopTimers();
+      if(recog){
+        try{ recog.stop(); }catch(e){}
+      }
+      recognizing = false;
+      updateButtonStates();
+      stopTimers();
       if(mediaRecorder && mediaRecorder.state === 'recording'){
         mediaRecorder.stop();
       }
+      setAnswerText(getCurrentTranscript());
     }
 
-    speakBtn.onclick = startSpeech;
-    stopBtn.onclick = stopSpeech;
-
-    nextBtn.onclick = async ()=>{
-      // Auto-save current answer before moving
-      stopSpeech();
-      await saveResponse();
-      
-      const res = await fetch('/api/next_question',{method:'POST'});
-      const j = await res.json();
-      if(j.done){ 
-        alert('All questions answered! Click "Complete Interview" to finish.');
-        return; 
-      }
-      qIndex.textContent = j.index; qTotal.textContent = j.total; qText.textContent = j.question; qCaption.textContent = j.question; 
-      answerBox.value=''; timerEl.textContent='0.0'; overallEl.textContent='—'; suggestionsEl.innerHTML='';
-      smiles=[]; 
-      speakQuestion(j.question);
-    };
-
-    prevBtn.onclick = async ()=>{
-      // Auto-save current answer before moving
-      stopSpeech();
-      await saveResponse();
-      
-      const res = await fetch('/api/prev_question',{method:'POST'});
-      const j = await res.json();
-      qIndex.textContent = j.index; qTotal.textContent = j.total; qText.textContent = j.question; qCaption.textContent = j.question; 
-      answerBox.value=''; timerEl.textContent='0.0'; overallEl.textContent='—'; suggestionsEl.innerHTML='';
-      smiles=[];
-      speakQuestion(j.question);
-    };
-
-    // Save response and get feedback
-    async function saveResponse(){
-      const sec = parseFloat(timerEl.textContent)||0;
-      const transcript = answerBox.value.trim();
-      if(!transcript || sec < 1){
-        console.log('No answer to save (empty or too short)');
-        return null;
-      }
-      const payload = { transcript: transcript, duration_sec: sec, expressions: smiles };
-      try{
-        const res = await fetch('/api/score',{method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)});
-        const j = await res.json();
-        if(j.overall!==undefined){
-          overallEl.textContent = j.overall;
-          suggestionsEl.innerHTML = '';
-          (j.suggestions||[]).forEach(s=>{ const li=document.createElement('li'); li.textContent=s; suggestionsEl.appendChild(li); });
-          console.log('✓ Response saved! Score:', j.overall);
-          return j;
-        }
-      }catch(e){
-        console.error('Error saving response:', e);
-      }
-      return null;
-    }
-
-    feedbackBtn.onclick = async ()=>{
-      await saveResponse();
-    };
-
-    // Complete Interview button
-    const completeBtn = document.getElementById('completeBtn');
-    completeBtn.onclick = async ()=>{
-      stopSpeech();
-      
-      // Save current answer if any
-      await saveResponse();
-      
-      if(!confirm('Are you sure you want to complete this interview? This will finalize your session.')){
-        return;
-      }
-      
-      completeBtn.disabled = true;
-      completeBtn.textContent = 'Completing...';
-      
-      try{
-        const res = await fetch('/api/complete_interview', {method:'POST', headers:{'Content-Type':'application/json'}});
-        const j = await res.json();
-        
-        if(res.ok && j.success){
-          alert('Interview completed successfully! Redirecting to home...');
-          clearInterval(sessionInterval);
-          window.location.href = '/home';
-        }else{
-          alert('Error: ' + (j.error || 'Failed to complete interview'));
-          completeBtn.disabled = false;
-          completeBtn.textContent = 'Complete Interview';
-        }
-      }catch(e){
-        alert('Network error. Please try again.');
-        completeBtn.disabled = false;
-        completeBtn.textContent = 'Complete Interview';
-      }
-    };
-
-    // Speak initial question
-    speakQuestion(qText.textContent);
-
-    // Transcribe recorded audio with Whisper backend
     async function transcribeBlob(blob){
-      return new Promise(resolve=>{
+      return new Promise(resolve => {
         const reader = new FileReader();
-        reader.onloadend = async ()=>{
+        reader.onloadend = async () => {
           try{
             const base64 = reader.result;
-            const res = await fetch('/api/transcribe',{
+            const res = await fetch('/api/transcribe', {
               method:'POST',
               headers:{'Content-Type':'application/json'},
-              body: JSON.stringify({audio: base64})
+              body: JSON.stringify({ audio: base64 })
             });
             if(res.ok){
-              const j = await res.json();
-              if(j.transcript){
-                answerBox.value = j.transcript.trim();
-                const text = answerBox.value;
-                words = text ? text.split(/\s+/).length : 0;
-                wordCountEl.textContent = words;
+              const data = await res.json();
+              if(data.transcript){
+                finalTranscript = data.transcript.trim();
+                interimTranscript = '';
+                setAnswerText(finalTranscript);
               }
+            }else{
+              const data = await res.json().catch(() => ({}));
+              console.error('Transcription API error', data);
             }
           }catch(err){
             console.error('Transcription error', err);
@@ -380,6 +713,130 @@
         reader.readAsDataURL(blob);
       });
     }
+
+    async function saveResponse(){
+      const sec = parseFloat(timerEl.textContent) || 0;
+      const transcript = getCurrentTranscript().trim();
+      if(!transcript || sec < 1){
+        return null;
+      }
+      const payload = { transcript, duration_sec: sec, expressions: smiles };
+      try{
+        const res = await fetch('/api/score', {
+          method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if(data.overall !== undefined){
+          overallEl.textContent = data.overall;
+          suggestionsEl.innerHTML = '';
+          (data.suggestions || []).forEach(item => {
+            const li = document.createElement('li');
+            li.textContent = item;
+            suggestionsEl.appendChild(li);
+          });
+          return data;
+        }
+      }catch(err){
+        console.error('Error saving response', err);
+      }
+      return null;
+    }
+
+    async function terminateInterviewWithWarning(score){
+      if(interviewTerminated) return;
+      interviewTerminated = true;
+      stopSpeech();
+      identityMessage.textContent = `You are not the same person who logged in. Identity verification failed with ${Math.round(score * 100)}% match confidence. This interview session has been terminated.`;
+      identityModal.classList.add('open');
+      try{
+        await fetch('/api/complete_interview', { method:'POST', headers:{'Content-Type':'application/json'} });
+      }catch(e){}
+    }
+
+    speakBtn.onclick = startSpeech;
+    stopBtn.onclick = stopSpeech;
+    feedbackBtn.onclick = saveResponse;
+    feedbackBtnSecondary.onclick = saveResponse;
+
+    nextBtn.onclick = async () => {
+      stopSpeech();
+      await saveResponse();
+      const res = await fetch('/api/next_question', { method:'POST' });
+      const data = await res.json();
+      if(data.done){
+        alert('All questions answered! Click "Complete & End Interview" to finish.');
+        return;
+      }
+      qIndex.textContent = data.index;
+      qTotal.textContent = data.total;
+      qText.textContent = data.question;
+      qCaption.textContent = data.question;
+      setAnswerText('');
+      finalTranscript = '';
+      interimTranscript = '';
+      timerEl.textContent = '0.0';
+      overallEl.textContent = '—';
+      suggestionsEl.innerHTML = '<li>Start speaking clearly and your transcript will appear live.</li><li>Keep answers structured and concise.</li><li>Use examples where helpful.</li>';
+      interviewTerminated = false;
+      speakQuestion(data.question);
+    };
+
+    prevBtn.onclick = async () => {
+      stopSpeech();
+      await saveResponse();
+      const res = await fetch('/api/prev_question', { method:'POST' });
+      const data = await res.json();
+      qIndex.textContent = data.index;
+      qTotal.textContent = data.total;
+      qText.textContent = data.question;
+      qCaption.textContent = data.question;
+      setAnswerText('');
+      finalTranscript = '';
+      interimTranscript = '';
+      timerEl.textContent = '0.0';
+      overallEl.textContent = '—';
+      suggestionsEl.innerHTML = '<li>Start speaking clearly and your transcript will appear live.</li><li>Keep answers structured and concise.</li><li>Use examples where helpful.</li>';
+      interviewTerminated = false;
+      speakQuestion(data.question);
+    };
+
+    completeBtn.onclick = async () => {
+      stopSpeech();
+      await saveResponse();
+      if(!confirm('Are you sure you want to complete this interview?')){
+        return;
+      }
+      completeBtn.disabled = true;
+      completeBtn.textContent = 'Completing...';
+      try{
+        const res = await fetch('/api/complete_interview', { method:'POST', headers:{'Content-Type':'application/json'} });
+        const data = await res.json();
+        if(res.ok && data.success){
+          window.location.href = '/home';
+        }else{
+          alert(data.error || 'Failed to complete interview');
+        }
+      }catch(err){
+        alert('Network error. Please try again.');
+      }finally{
+        completeBtn.disabled = false;
+        completeBtn.textContent = 'Complete & End Interview';
+      }
+    };
+
+    identityDismissBtn.onclick = () => { window.location.href = '/home'; };
+    document.getElementById('logoutTopBtn').onclick = async () => {
+      try{
+        await fetch('/api/logout', { method:'POST' });
+      }catch(e){}
+      window.location.href = '/login';
+    };
+
+    updateButtonStates();
+    startCamera();
+    speakQuestion(qText.textContent);
   </script>
 </body>
 </html>

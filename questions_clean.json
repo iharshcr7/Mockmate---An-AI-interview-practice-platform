@@ -1,0 +1,170 @@
+[
+  {
+    "role": "Software Engineer",
+    "difficulty": "Beginner",
+    "question": "What is a variable?",
+    "short_answer": "Stores data.",
+    "detailed_answer": "A variable is a named memory location used to store and modify data during program execution."
+  },
+  {
+    "role": "Software Engineer",
+    "difficulty": "Beginner",
+    "question": "Compiler vs Interpreter?",
+    "short_answer": "Compiler translates all, interpreter line by line.",
+    "detailed_answer": "A compiler converts full code before execution, while an interpreter executes code line by line."
+  },
+  {
+    "role": "Software Engineer",
+    "difficulty": "Beginner",
+    "question": "What is a loop?",
+    "short_answer": "Repeats code.",
+    "detailed_answer": "A loop executes a block repeatedly based on a condition."
+  },
+  {
+    "role": "Software Engineer",
+    "difficulty": "Beginner",
+    "question": "What is a function?",
+    "short_answer": "Reusable block.",
+    "detailed_answer": "A function is an encapsulated block of logic that can be reused throughout the program."
+  },
+  {
+    "role": "Software Engineer",
+    "difficulty": "Beginner",
+    "question": "What is OOP?",
+    "short_answer": "Object-based programming.",
+    "detailed_answer": "Object-Oriented Programming uses classes, objects, inheritance, and polymorphism to organize code."
+  },
+  {
+    "role": "Software Engineer",
+    "difficulty": "Easy",
+    "question": "How do you reverse a string?",
+    "short_answer": "Use loop or built-in method.",
+    "detailed_answer": "You can reverse a string by iterating through it backwards or using built-in reverse methods available in most languages."
+  },
+  {
+    "role": "Software Engineer",
+    "difficulty": "Easy",
+    "question": "What is a palindrome?",
+    "short_answer": "Same forwards and backwards.",
+    "detailed_answer": "A palindrome is a string that reads the same forwards and backwards, like 'racecar' or 'madam'."
+  },
+  {
+    "role": "Software Engineer",
+    "difficulty": "Easy",
+    "question": "What is Big-O notation?",
+    "short_answer": "Measures algorithm complexity.",
+    "detailed_answer": "Big-O notation describes the time or space complexity of an algorithm, indicating how it scales with input size."
+  },
+  {
+    "role": "Software Engineer",
+    "difficulty": "Intermediate",
+    "question": "What is dynamic programming?",
+    "short_answer": "Optimization technique.",
+    "detailed_answer": "Dynamic programming is an optimization technique that solves complex problems by breaking them into overlapping subproblems and storing results."
+  },
+  {
+    "role": "Software Engineer",
+    "difficulty": "Intermediate",
+    "question": "Explain the difference between BFS and DFS?",
+    "short_answer": "Level-wise vs depth-wise traversal.",
+    "detailed_answer": "BFS explores nodes level by level using a queue, while DFS explores as deep as possible using a stack or recursion."
+  },
+  {
+    "role": "Software Engineer",
+    "difficulty": "Intermediate",
+    "question": "What is a microservices architecture?",
+    "short_answer": "Distributed independent services.",
+    "detailed_answer": "Microservices architecture breaks an application into small, independent services that communicate via APIs, enabling scalability and flexibility."
+  },
+  {
+    "role": "Software Engineer",
+    "difficulty": "Advanced",
+    "question": "How would you design a URL shortener?",
+    "short_answer": "Hash mapping with database.",
+    "detailed_answer": "A URL shortener uses hash functions to map long URLs to short codes, stores mappings in a database, and handles redirects efficiently with caching."
+  },
+  {
+    "role": "Software Engineer",
+    "difficulty": "Advanced",
+    "question": "Explain the CAP theorem.",
+    "short_answer": "Consistency, Availability, Partition tolerance tradeoff.",
+    "detailed_answer": "The CAP theorem states that a distributed system can only guarantee two of three properties: Consistency, Availability, and Partition tolerance."
+  },
+  {
+    "role": "Software Engineer",
+    "difficulty": "Advanced",
+    "question": "How do you handle high-scale system design?",
+    "short_answer": "Load balancing, caching, sharding.",
+    "detailed_answer": "High-scale systems use load balancers, caching layers, database sharding, CDNs, and microservices to handle millions of users efficiently."
+  },
+  {
+    "role": "Product Manager",
+    "difficulty": "Beginner",
+    "question": "What is the role of a Product Manager?",
+    "short_answer": "Bridge tech and business.",
+    "detailed_answer": "A Product Manager bridges technology and business, defining product vision, prioritizing features, and coordinating teams to deliver value."
+  },
+  {
+    "role": "Product Manager",
+    "difficulty": "Beginner",
+    "question": "What is an MVP?",
+    "short_answer": "Minimum viable product.",
+    "detailed_answer": "An MVP is the minimum version of a product that allows you to test your idea quickly with real users and gather feedback."
+  },
+  {
+    "role": "Product Manager",
+    "difficulty": "Easy",
+    "question": "What is the RICE prioritization framework?",
+    "short_answer": "Reach, Impact, Confidence, Effort.",
+    "detailed_answer": "RICE is a prioritization framework that scores features based on Reach, Impact, Confidence, and Effort to determine what to build first."
+  },
+  {
+    "role": "Product Manager",
+    "difficulty": "Intermediate",
+    "question": "How do you reduce user churn?",
+    "short_answer": "Improve retention and engagement.",
+    "detailed_answer": "Reduce churn by identifying pain points, improving onboarding, adding value through features, and engaging users with personalized experiences."
+  },
+  {
+    "role": "Product Manager",
+    "difficulty": "Advanced",
+    "question": "How would you design Uber?",
+    "short_answer": "Matching system with real-time pricing.",
+    "detailed_answer": "Uber requires a real-time matching system, dynamic pricing algorithms, location tracking, payment processing, and a scalable backend infrastructure."
+  },
+  {
+    "role": "Data Scientist",
+    "difficulty": "Beginner",
+    "question": "What is the mean?",
+    "short_answer": "Average value.",
+    "detailed_answer": "The mean is the average of a dataset, calculated by summing all values and dividing by the total count."
+  },
+  {
+    "role": "Data Scientist",
+    "difficulty": "Beginner",
+    "question": "What is variance?",
+    "short_answer": "Measure of spread.",
+    "detailed_answer": "Variance measures how spread out data points are from the mean, indicating data dispersion."
+  },
+  {
+    "role": "Data Scientist",
+    "difficulty": "Easy",
+    "question": "What is linear regression?",
+    "short_answer": "Predict continuous values.",
+    "detailed_answer": "Linear regression is a supervised learning algorithm that predicts continuous values by fitting a line (y = mx + c) to the data."
+  },
+  {
+    "role": "Data Scientist",
+    "difficulty": "Intermediate",
+    "question": "What is gradient descent?",
+    "short_answer": "Optimization algorithm.",
+    "detailed_answer": "Gradient descent is an optimization algorithm that iteratively adjusts model parameters to minimize the loss function by following the gradient."
+  },
+  {
+    "role": "Data Scientist",
+    "difficulty": "Advanced",
+    "question": "How would you build a recommendation system?",
+    "short_answer": "Collaborative or content-based filtering.",
+    "detailed_answer": "A recommendation system uses collaborative filtering (user behavior patterns) or content-based filtering (item features) to suggest relevant items to users."
+  }
+]

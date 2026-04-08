@@ -3,6 +3,7 @@ from __future__ import annotations
 import base64
 import os
 import tempfile
+from pathlib import Path
 from typing import Any, Dict, List
 from datetime import datetime
 from functools import wraps
@@ -20,7 +21,9 @@ from werkzeug.security import generate_password_hash, check_password_hash
 # Optional ML imports (for video analysis features)
 try:
     import cv2
+    
     import numpy as np
+    import torch
     from fer.fer import FER
     from ultralytics import YOLO
     ML_AVAILABLE = True
@@ -32,8 +35,35 @@ from database import get_db_session, init_db
 from models import User, Interview, Question, Response, Feedback
 
 try:
-    # Local question bank (root-level file added by this patch)
-    from question_bank import QUESTION_BANK, evaluate_answer_for_question  # type: ignore
+    from face_auth_utils import (
+        compare_embeddings,
+        compare_faces,
+        decode_data_uri_image,
+        extract_face,
+        extract_face_embedding,
+        load_face_embedding,
+        load_face_image,
+        save_face_embedding,
+        save_face_image,
+    )
+    FACE_AUTH_AVAILABLE = True
+except Exception:
+    FACE_AUTH_AVAILABLE = False
+
+try:
+    from anti_spoof import AntiSpoofService
+except Exception:
+    AntiSpoofService = None  # type: ignore[misc,assignment]
+
+try:
+    # Local question bank loaded from CSV
+    from question_bank import (
+        QUESTION_BANK,
+        evaluate_answer_for_question,
+        get_random_questions,
+        get_difficulty_for_question,
+        get_question_object,
+    )  # type: ignore
 except Exception:
     # Fallback if file is missing
     QUESTION_BANK = {
@@ -47,6 +77,41 @@ except Exception:
     }
     def evaluate_answer_for_question(question: str, user_answer: str):
         return {"correctness": 0}
+    def get_random_questions(count=5, difficulty="medium"):
+        import random
+        pool = list(QUESTION_BANK.get("Software Engineer", []))
+        random.shuffle(pool)
+        return pool[:count]
+    def get_difficulty_for_question(question: str) -> str:
+        return "medium"
+    def get_question_object(question: str) -> Dict[str, Any]:
+        return {
+            "question": question,
+            "category": "Software Engineering",
+            "difficulty": "medium",
+            "ideal_answer": "",
+            "must_concepts": [],
+        }
+
+# Import new keyword-based evaluator
+try:
+    from question_evaluator import evaluate_answer_with_keywords
+    KEYWORD_EVALUATOR_AVAILABLE = True
+except Exception:
+    KEYWORD_EVALUATOR_AVAILABLE = False
+    def evaluate_answer_with_keywords(question: str, user_answer: str):
+        return {"score": 0, "feedback": "Evaluator not available"}
+
+# Import question loader for question.json
+try:
+    from question_loader import get_questions_by_role_and_difficulty, get_all_roles
+    QUESTION_LOADER_AVAILABLE = True
+except Exception:
+    QUESTION_LOADER_AVAILABLE = False
+    def get_questions_by_role_and_difficulty(role: str, difficulty: str, count: int = 5):
+        return []
+    def get_all_roles():
+        return ["Software Engineer"]
 
 # Optional Whisper import for server-side transcription
 try:
@@ -66,10 +131,23 @@ def login_required(f):
     return decorated_function
 
 
+def get_face_image_path(user_id: int) -> Path:
+    return Path("face_data") / f"user_{user_id}.jpg"
+
+
+def get_face_embedding_path(user_id: int) -> Path:
+    return Path("face_data") / f"user_{user_id}.npy"
+
+
 def create_app() -> Flask:
     # Serve CSS directly from /styles
     app = Flask(__name__, static_folder="styles", static_url_path="/styles")
     app.secret_key = os.environ.get("FLASK_SECRET_KEY", "dev-secret-key-change-me")
+    
+    # Face verification configuration
+    FACE_VERIFICATION_ENABLED = os.environ.get("FACE_VERIFICATION_ENABLED", "true").lower() == "true"
+    FACE_TERMINATION_THRESHOLD = int(os.environ.get("FACE_TERMINATION_THRESHOLD", "10"))
+    FACE_ALERT_THRESHOLD = int(os.environ.get("FACE_ALERT_THRESHOLD", "5"))
 
     # Ensure tables exist (no-op if already created)
     try:
@@ -84,12 +162,53 @@ def create_app() -> Flask:
         app.yolo = YOLO(weights_path)  # type: ignore[attr-defined]
         # Use FER without MTCNN for better smile detection (MTCNN can be too strict)
         app.fer = FER(mtcnn=False)  # type: ignore[attr-defined]
+        anti_spoof_model_dir = os.environ.get("ANTI_SPOOF_MODEL_DIR", os.path.join("resources", "anti_spoof_models"))
+        anti_spoof_detector_dir = os.environ.get("ANTI_SPOOF_DETECTOR_DIR", os.path.join("resources", "detection_model"))
+        if AntiSpoofService is not None:
+            try:
+                app.anti_spoof = AntiSpoofService(  # type: ignore[attr-defined]
+                    model_dir=anti_spoof_model_dir,
+                    detector_dir=anti_spoof_detector_dir,
+                    device_id=int(os.environ.get("ANTI_SPOOF_DEVICE_ID", "0")),
+                )
+                if getattr(app.anti_spoof, "enabled", False):
+                    print(f"Anti-spoofing enabled using models in: {anti_spoof_model_dir}")
+                else:
+                    print(
+                        "Anti-spoofing disabled: model files not found. "
+                        f"Expected .pth files in '{anti_spoof_model_dir}' and detector files in '{anti_spoof_detector_dir}'."
+                    )
+            except Exception as e:
+                print(f"Anti-spoof init warning: {e}")
+                app.anti_spoof = None  # type: ignore[attr-defined]
+        else:
+            app.anti_spoof = None  # type: ignore[attr-defined]
     else:
         app.yolo = None  # type: ignore[attr-defined]
         app.fer = None  # type: ignore[attr-defined]
+        app.anti_spoof = None  # type: ignore[attr-defined]
 
     # Whisper model cache (lazy load on first use)
     app.whisper_model = None  # type: ignore[attr-defined]
+    app.registered_face_cache = {}  # type: ignore[attr-defined]
+
+    def is_face_verified(user: User) -> bool:
+        if not user.face_image_path:
+            return True
+        return session.get("face_verified_user_id") == user.user_id
+
+    def get_registered_face_for_user(user: User):
+        if not FACE_AUTH_AVAILABLE or not user.face_image_path:
+            return None
+        cache = getattr(app, "registered_face_cache", {})
+        cache_key = f"{user.user_id}:{user.face_image_path}"
+        if cache_key in cache:
+            return cache[cache_key]
+        registered_face = load_face_image(user.face_image_path)
+        if registered_face is not None:
+            cache[cache_key] = registered_face
+            app.registered_face_cache = cache  # type: ignore[attr-defined]
+        return registered_face
 
     @app.route("/")
     def home():
@@ -114,6 +233,25 @@ def create_app() -> Flask:
     @app.route("/signup")
     def signup():
         return render_template("signup.html")
+
+    @app.route("/face-register")
+    @login_required
+    def face_register_page():
+        return render_template("face_register.html")
+
+    @app.route("/face-auth")
+    @login_required
+    def face_auth_page():
+        db = get_db_session()
+        try:
+            user = db.query(User).filter(User.user_id == session["user_id"]).first()
+            if not user:
+                return redirect(url_for("login"))
+            if not user.face_image_path:
+                return redirect(url_for("dashboard"))
+            return render_template("face_auth.html")
+        finally:
+            db.close()
     
     @app.post("/api/signup")
     def api_signup():
@@ -156,11 +294,13 @@ def create_app() -> Flask:
             session['user_id'] = new_user.user_id
             session['user_name'] = new_user.name
             session['user_email'] = new_user.email
+            session['face_verified_user_id'] = new_user.user_id
             session.modified = True
             
             return jsonify({
                 'success': True,
-                'user': new_user.to_dict()
+                'user': new_user.to_dict(),
+                'next_url': url_for('face_register_page')
             }), 201
         except Exception as e:
             db.rollback()
@@ -188,11 +328,13 @@ def create_app() -> Flask:
             session['user_id'] = user.user_id
             session['user_name'] = user.name
             session['user_email'] = user.email
+            session.pop('face_verified_user_id', None)
             session.modified = True
             
             return jsonify({
                 'success': True,
-                'user': user.to_dict()
+                'user': user.to_dict(),
+                'next_url': url_for('face_auth_page') if user.face_image_path else url_for('dashboard')
             }), 200
         except Exception as e:
             return jsonify({'error': str(e)}), 500
@@ -217,9 +359,127 @@ def create_app() -> Flask:
         finally:
             db.close()
 
+    @app.post("/api/face/register")
+    @login_required
+    def register_face():
+        if not FACE_AUTH_AVAILABLE:
+            return jsonify({"error": "face_auth_unavailable"}), 501
+        payload = request.get_json(silent=True) or {}
+        data_uri = payload.get("image")
+        image = decode_data_uri_image(data_uri or "")
+        if image is None:
+            return jsonify({"error": "bad_image"}), 400
+
+        face = extract_face(image)
+        if face is None:
+            return jsonify({"error": "face_not_found"}), 400
+        try:
+            embedding = extract_face_embedding(image)
+        except Exception:
+            embedding = None
+
+        db = get_db_session()
+        try:
+            user = db.query(User).filter(User.user_id == session["user_id"]).first()
+            if not user:
+                return jsonify({"error": "user_not_found"}), 404
+
+            face_path = get_face_image_path(user.user_id)
+            save_face_image(face, face_path)
+            if embedding is not None:
+                save_face_embedding(embedding, get_face_embedding_path(user.user_id))
+            user.face_image_path = str(face_path).replace("\\", "/")
+            user.face_registered_at = datetime.utcnow()
+            db.commit()
+
+            session["face_verified_user_id"] = user.user_id
+            session.modified = True
+            return jsonify({"success": True, "next_url": url_for("dashboard")}), 200
+        except Exception as e:
+            db.rollback()
+            return jsonify({"error": str(e)}), 500
+        finally:
+            db.close()
+
+    @app.post("/api/face/skip")
+    @login_required
+    def skip_face_registration():
+        session["face_verified_user_id"] = session["user_id"]
+        session.modified = True
+        return jsonify({"success": True, "next_url": url_for("dashboard")}), 200
+
+    @app.post("/api/face/verify")
+    @login_required
+    def verify_face():
+        if not FACE_AUTH_AVAILABLE:
+            return jsonify({"error": "face_auth_unavailable"}), 501
+        payload = request.get_json(silent=True) or {}
+        data_uri = payload.get("image")
+        image = decode_data_uri_image(data_uri or "")
+        if image is None:
+            return jsonify({"error": "bad_image"}), 400
+
+        live_face = extract_face(image)
+        if live_face is None:
+            return jsonify({"error": "face_not_found"}), 400
+        try:
+            live_embedding = extract_face_embedding(image)
+        except Exception:
+            live_embedding = None
+
+        db = get_db_session()
+        try:
+            user = db.query(User).filter(User.user_id == session["user_id"]).first()
+            if not user:
+                return jsonify({"error": "user_not_found"}), 404
+            if not user.face_image_path:
+                session["face_verified_user_id"] = user.user_id
+                return jsonify({"success": True, "score": 1.0, "next_url": url_for("dashboard")}), 200
+
+            registered_face = load_face_image(user.face_image_path)
+            if registered_face is None:
+                return jsonify({"error": "registered_face_missing"}), 400
+
+            embedding_path = get_face_embedding_path(user.user_id)
+            registered_embedding = load_face_embedding(embedding_path)
+
+            if registered_embedding is not None and live_embedding is not None:
+                similarity = compare_embeddings(registered_embedding, live_embedding)
+                score = max(0.0, min(1.0, (similarity + 1.0) / 2.0))
+                metrics = {"engine": "deepface", "cosine_similarity": round(similarity, 4)}
+                matched = similarity >= 0.38
+            else:
+                score, fallback_metrics = compare_faces(registered_face, live_face)
+                metrics = {"engine": "opencv_fallback", **fallback_metrics}
+                matched = score >= 0.62
+            if matched:
+                session["face_verified_user_id"] = user.user_id
+                session.modified = True
+
+            return jsonify({
+                "success": matched,
+                "score": round(score, 4),
+                "metrics": metrics,
+                "next_url": url_for("dashboard") if matched else None,
+                "error": None if matched else "face_mismatch",
+            }), 200
+        finally:
+            db.close()
+
     @app.route("/home")
+    @login_required
     def dashboard():
-        return render_template("home.html")
+        db = get_db_session()
+        try:
+            user = db.query(User).filter(User.user_id == session['user_id']).first()
+            if not user:
+                session.clear()
+                return redirect(url_for("login"))
+            if not is_face_verified(user):
+                return redirect(url_for("face_auth_page"))
+            return render_template("home.html")
+        finally:
+            db.close()
     
     @app.route("/profile", endpoint='user_profile')
     @login_required
@@ -282,53 +542,52 @@ def create_app() -> Flask:
 
         db = get_db_session()
         try:
-            # Fetch questions from database (preferred: match difficulty)
-            db_questions = db.query(Question).filter(
-                Question.job_role == role,
-                Question.difficulty == difficulty
-            ).limit(requested_count).all()
+            # Try to get questions from question.json first
+            selected = []
+            if QUESTION_LOADER_AVAILABLE:
+                selected = get_questions_by_role_and_difficulty(role, difficulty, requested_count)
+            
+            # Fallback to CSV-based questions if question.json doesn't have enough
+            if not selected or len(selected) < requested_count:
+                if role == "Software Engineer":
+                    csv_questions = get_random_questions(count=requested_count, difficulty=difficulty)
+                    # Add CSV questions that aren't already in selected
+                    for q in csv_questions:
+                        if q not in selected:
+                            selected.append(q)
+                            if len(selected) >= requested_count:
+                                break
+                else:
+                    # For non-SE roles, fall back to QUESTION_BANK
+                    import random as _rand
+                    pool = list(QUESTION_BANK.get(role) or next(iter(QUESTION_BANK.values())))
+                    _rand.shuffle(pool)
+                    for q in pool:
+                        if q not in selected:
+                            selected.append(q)
+                            if len(selected) >= requested_count:
+                                break
 
-            # If still short, allow any difficulty for this role
-            if len(db_questions) < requested_count:
-                more_needed = requested_count - len(db_questions)
-                fallback_db = db.query(Question).filter(
+            # Ensure each question exists in the DB so we can track responses
+            question_ids: List[int] = []
+            for q_text in selected:
+                existing = db.query(Question).filter(
                     Question.job_role == role,
-                    Question.question_id.notin_([q.question_id for q in db_questions])
-                ).limit(more_needed).all()
-                db_questions.extend(fallback_db)
-
-            selected = [q.question_text for q in db_questions]
-            question_ids = [q.question_id for q in db_questions]
-
-            # Fallback to question bank to fill remaining slots
-            if len(selected) < requested_count:
-                questions = QUESTION_BANK.get(role) or next(iter(QUESTION_BANK.values()))
-                # Avoid duplicates with existing selected texts
-                for q_text in questions:
-                    if len(selected) >= requested_count:
-                        break
-                    if q_text in selected:
-                        continue
-                    existing = db.query(Question).filter(
-                        Question.job_role == role,
-                        Question.question_text == q_text
-                    ).first()
-                    if existing:
-                        question_ids.append(existing.question_id)
-                        selected.append(q_text)
-                        continue
-
+                    Question.question_text == q_text
+                ).first()
+                if existing:
+                    question_ids.append(existing.question_id)
+                else:
+                    q_diff = get_difficulty_for_question(q_text)
                     new_q = Question(
                         job_role=role,
                         question_text=q_text,
-                        difficulty=difficulty
+                        difficulty=q_diff,
                     )
                     db.add(new_q)
-                    db.flush()  # assign primary key without full commit
+                    db.flush()
                     question_ids.append(new_q.question_id)
-                    selected.append(q_text)
-
-                db.commit()
+            db.commit()
 
             # If we still have fewer questions than requested, inform the user
             if len(selected) < requested_count:
@@ -405,9 +664,17 @@ def create_app() -> Flask:
         })
 
     @app.post("/api/analyze_frame")
+    @login_required
     def analyze_frame():
         if not ML_AVAILABLE:
-            return jsonify({"error": "ml_not_available", "faces": 0, "happy": 0.0, "detections": []}), 200
+            return jsonify({
+                "error": "ml_not_available",
+                "faces": 0,
+                "happy": 0.0,
+                "detections": [],
+                "anti_spoof": {"enabled": False, "status": "disabled", "label": "unknown", "score": 0.0},
+                "identity": {"enabled": False, "status": "disabled", "matched": None, "score": 0.0, "alert": False},
+            }), 200
         
         payload = request.get_json(silent=True) or {}
         data_uri = payload.get("image")
@@ -459,6 +726,15 @@ def create_app() -> Flask:
         faces = len(emotions)
         happy_vals = [e.get("emotions", {}).get("happy", 0.0) for e in emotions]
         happy = float(sum(happy_vals) / len(happy_vals)) if happy_vals else 0.0
+        primary_face_box = None
+        if emotions:
+            primary_face = max(
+                emotions,
+                key=lambda e: (e.get("box", [0, 0, 0, 0])[2] * e.get("box", [0, 0, 0, 0])[3]),
+            )
+            box = primary_face.get("box")
+            if isinstance(box, list) and len(box) == 4:
+                primary_face_box = [int(v) for v in box]
         
         # Debug output
         if emotions:
@@ -466,6 +742,91 @@ def create_app() -> Flask:
             for i, e in enumerate(emotions):
                 emo = e.get("emotions", {})
                 print(f"  Face {i+1}: happy={emo.get('happy', 0):.2f}, neutral={emo.get('neutral', 0):.2f}")
+
+        anti_spoof_result = {"enabled": False, "status": "disabled", "label": "unknown", "score": 0.0}
+        anti_spoof_service = getattr(app, "anti_spoof", None)
+        if anti_spoof_service is not None:
+            try:
+                anti_spoof_result = anti_spoof_service.predict(img_small, faces=emotions)
+            except Exception as e:
+                print(f"Anti-spoof inference error: {e}")
+                anti_spoof_result = {
+                    "enabled": True,
+                    "status": "error",
+                    "label": "unknown",
+                    "score": 0.0,
+                    "reason": "inference_failed",
+                }
+
+        identity_result = {"enabled": False, "status": "disabled", "matched": None, "score": 0.0, "alert": False}
+        if FACE_AUTH_AVAILABLE:
+            db = get_db_session()
+            try:
+                user = db.query(User).filter(User.user_id == session["user_id"]).first()
+                if user and user.face_image_path:
+                    identity_result = {
+                        "enabled": True,
+                        "status": "pending",
+                        "matched": None,
+                        "score": 0.0,
+                        "alert": False,
+                    }
+                    registered_face = get_registered_face_for_user(user)
+                    live_face = extract_face(img_small)
+                    if registered_face is None:
+                        identity_result["status"] = "registered_face_missing"
+                    elif live_face is None:
+                        identity_result["status"] = "face_not_found"
+                        session["identity_mismatch_streak"] = 0
+                    else:
+                        embedding_path = get_face_embedding_path(user.user_id)
+                        registered_embedding = load_face_embedding(embedding_path)
+                        try:
+                            live_embedding = extract_face_embedding(img_small)
+                        except Exception:
+                            live_embedding = None
+                        if registered_embedding is not None and live_embedding is not None:
+                            similarity = compare_embeddings(registered_embedding, live_embedding)
+                            identity_score = max(0.0, min(1.0, (similarity + 1.0) / 2.0))
+                            identity_metrics = {"engine": "deepface", "cosine_similarity": round(similarity, 4)}
+                            # Balanced threshold - not too strict, not too lenient
+                            matched = similarity >= 0.35
+                        else:
+                            identity_score, fallback_metrics = compare_faces(registered_face, live_face)
+                            identity_metrics = {"engine": "opencv_fallback", **fallback_metrics}
+                            # Balanced threshold for fallback method
+                            matched = identity_score >= 0.58
+                        mismatch_streak = int(session.get("identity_mismatch_streak", 0))
+                        if matched:
+                            mismatch_streak = 0
+                        else:
+                            mismatch_streak += 1
+                        session["identity_mismatch_streak"] = mismatch_streak
+                        
+                        # Use configurable thresholds
+                        should_terminate = FACE_VERIFICATION_ENABLED and mismatch_streak >= FACE_TERMINATION_THRESHOLD
+                        show_alert = mismatch_streak >= FACE_ALERT_THRESHOLD
+                        
+                        identity_result = {
+                            "enabled": True,
+                            "status": "ok",
+                            "matched": matched,
+                            "score": round(identity_score, 4),
+                            "metrics": identity_metrics,
+                            "alert": show_alert,
+                            "terminate": should_terminate,
+                            "mismatch_streak": mismatch_streak,
+                        }
+                elif user:
+                    identity_result = {
+                        "enabled": False,
+                        "status": "not_registered",
+                        "matched": None,
+                        "score": 0.0,
+                        "alert": False,
+                    }
+            finally:
+                db.close()
 
         # Optionally store a small sample in session
         samples: List[float] = session.get("expressions", [])
@@ -479,6 +840,10 @@ def create_app() -> Flask:
             "faces": faces,
             "happy": round(happy, 3),
             "detections": dets[:5],
+            "anti_spoof": anti_spoof_result,
+            "identity": identity_result,
+            "primary_face_box": primary_face_box,
+            "analysis_frame_size": [img_small.shape[1], img_small.shape[0]],
         })
 
     @app.post("/api/score")
@@ -503,12 +868,29 @@ def create_app() -> Flask:
 
         smile_ratio = float(sum(expressions) / len(expressions)) if expressions else 0.0
 
-        # Strict semantic correctness using keywords per question
+        # Hybrid technical answer evaluation using keyword matching from question.json
         questions: List[str] = session.get("questions", [])
         q_index = session.get("q_index", 0)
         current_question = questions[q_index] if questions and q_index < len(questions) else ""
-        correctness_result = evaluate_answer_for_question(current_question, transcript)
-        overall = int(correctness_result.get("correctness", 0))
+        
+        # Use new keyword-based evaluator if available
+        if KEYWORD_EVALUATOR_AVAILABLE:
+            keyword_result = evaluate_answer_with_keywords(current_question, transcript)
+            overall = int(round(keyword_result.get("score", 0.0)))
+            correctness_result = {
+                "final_score": keyword_result.get("score", 0.0) / 10.0,  # Convert to 0-10 scale
+                "feedback": keyword_result.get("feedback", ""),
+                "missing_concepts": keyword_result.get("missing_keywords", []),
+                "semantic_score": keyword_result.get("semantic_score", 0.0) / 10.0,
+                "keyword_matches": keyword_result.get("keyword_matches", 0),
+                "total_keywords": keyword_result.get("total_keywords", 0),
+                "matched_keywords": keyword_result.get("matched_keywords", []),
+            }
+        else:
+            # Fallback to old evaluation
+            question_obj = get_question_object(current_question)
+            correctness_result = evaluate_answer_for_question(question_obj, transcript)
+            overall = int(round(float(correctness_result.get("final_score", 0.0)) * 10))
 
         # Calculate grammar score (simple approximation based on sentence structure)
         sentences = [s.strip() for s in transcript.split('.') if s.strip()]
@@ -521,10 +903,13 @@ def create_app() -> Flask:
         confidence_score = min(100, 60 + int(40 * max(min(smile_ratio, 1), 0)))
         
         suggestions = [
+            str(correctness_result.get("feedback") or "Improve correctness and completeness."),
             "Aim for 60-90s per answer.",
             "Reduce fillers by pausing.",
-            "Use STAR: Situation, Task, Action, Result.",
         ]
+        missing_concepts = correctness_result.get("missing_concepts") or correctness_result.get("missing_keywords") or []
+        if missing_concepts:
+            suggestions.append("Cover these missing concepts: " + ", ".join(missing_concepts[:3]) + ".")
         
         # Save to database if interview_id exists in session
         interview_id = session.get("interview_id")
@@ -587,8 +972,18 @@ def create_app() -> Flask:
                 "structure_score": structure_score,
                 "grammar_score": grammar_score,
                 "tone_score": tone_score,
+                "semantic_score": correctness_result.get("semantic_score", 0.0),
+                "concept_score": correctness_result.get("concept_score", 0.0),
+                "penalty": correctness_result.get("penalty", 0.0),
+                "final_score_10": correctness_result.get("final_score", 0.0),
+                "missing_concepts": missing_concepts,
+                "similarity_engine": correctness_result.get("similarity_engine", "keyword_based"),
+                "keyword_matches": correctness_result.get("keyword_matches", 0),
+                "total_keywords": correctness_result.get("total_keywords", 0),
+                "matched_keywords": correctness_result.get("matched_keywords", []),
             },
             "suggestions": suggestions,
+            "evaluation": correctness_result,
         })
     
     @app.post("/api/complete_interview")
@@ -739,10 +1134,19 @@ def create_app() -> Flask:
         if not audio_b64:
             return jsonify({"error": "missing_audio"}), 400
 
+        suffix = ".webm"
         try:
             # Support data URI
             if "," in audio_b64:
-                audio_b64 = audio_b64.split(",", 1)[1]
+                header, audio_b64 = audio_b64.split(",", 1)
+                if "audio/wav" in header or "audio/wave" in header:
+                    suffix = ".wav"
+                elif "audio/mp3" in header or "audio/mpeg" in header:
+                    suffix = ".mp3"
+                elif "audio/ogg" in header:
+                    suffix = ".ogg"
+                elif "audio/webm" in header:
+                    suffix = ".webm"
             audio_bytes = base64.b64decode(audio_b64)
         except Exception:
             return jsonify({"error": "decode_failed"}), 400
@@ -752,7 +1156,7 @@ def create_app() -> Flask:
             return jsonify({"error": "whisper_not_loaded"}), 500
 
         try:
-            with tempfile.NamedTemporaryFile(suffix=".wav", delete=True) as tmp:
+            with tempfile.NamedTemporaryFile(suffix=suffix, delete=True) as tmp:
                 tmp.write(audio_bytes)
                 tmp.flush()
                 result = model.transcribe(tmp.name)

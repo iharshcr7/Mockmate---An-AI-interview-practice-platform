@@ -133,11 +133,18 @@
       <h2>MockMate</h2>
     </div>
     <nav>
-      <a href="/home">Dashboard</a>
-      <a href="/practice">Practice</a>
-      <a href="/test">Test</a>
-      <a href="/interview-history" class="active">Interview History</a>
-      <a href="/profile">Profile</a>
+      <a href="/home" class="active nav-icon-link">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        <span>Dashboard</span>
+      </a>
+      <a href="/interview-history" id="historyLink" class="nav-icon-link active">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <span>Interview History</span>
+      </a>
+      <a href="/profile" id="profileLink" class="nav-icon-link">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <span>Profile</span>
+      </a>
     </nav>
   </header>
 

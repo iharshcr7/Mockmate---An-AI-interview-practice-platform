@@ -48,17 +48,51 @@ nav {
   gap: 30px;
 }
 
-nav a {
+nav a,
+nav button.nav-icon-link {
   text-decoration: none;
   color: #333;
   font-weight: 500;
   transition: 0.3s;
 }
 
-nav a:hover,
-nav a.active {
+.nav-icon-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: 12px;
+  transition: all 0.3s ease;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: inherit;
+}
+
+.nav-icon-link:hover {
+  background: rgba(0, 191, 165, 0.1);
+  color: #00bfa5;
+  transform: translateY(-2px);
+}
+
+.nav-icon-link.active {
+  background: linear-gradient(135deg, rgba(77, 208, 225, 0.15), rgba(0, 191, 165, 0.15));
   color: #00bfa5;
   font-weight: 600;
+}
+
+.nav-icon-link svg {
+  flex-shrink: 0;
+}
+
+.logout-btn {
+  color: #e53935;
+}
+
+.logout-btn:hover {
+  background: rgba(229, 57, 53, 0.1);
+  color: #c62828;
 }
 
 /* Main Dashboard Section */

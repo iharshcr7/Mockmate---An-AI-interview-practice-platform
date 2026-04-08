@@ -13,6 +13,10 @@
     .modal-card label{display:block;font-size:13px;color:#444;margin-bottom:6px}
     .modal-card input,.modal-card select{width:100%;padding:10px;border:1px solid #ddd;border-radius:8px}
     .modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:10px}
+    .face-reminder{position:fixed;right:24px;bottom:24px;width:340px;max-width:calc(100vw - 32px);background:#fff;border-radius:18px;padding:18px;box-shadow:0 18px 40px rgba(15,23,42,.2);display:none;z-index:1001}
+    .face-reminder.open{display:block}
+    .face-reminder h3{margin:0 0 8px;color:#0b3c49}
+    .face-reminder p{margin:0 0 12px;color:#475569;line-height:1.5}
   </style>
 </head>
 <body>
@@ -23,12 +27,22 @@
       <h2>MockMate</h2>
     </div>
     <nav>
-      <a href="/home" class="active">Dashboard</a>
-      <a href="#" id="practiceLink">Practice</a>
-      <a href="#" id="testLink">Test</a>
-      <a href="/interview-history" id="historyLink">Interview History</a>
-      <a href="/profile" id="profileLink">Profile</a>
-      <button id="logoutBtn" style="background:none;border:1px solid #fff;color:#fff;padding:8px 16px;border-radius:6px;cursor:pointer;margin-left:10px;">Logout</button>
+      <a href="/home" class="active nav-icon-link">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        <span>Dashboard</span>
+      </a>
+      <a href="/interview-history" id="historyLink" class="nav-icon-link">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <span>Interview History</span>
+      </a>
+      <a href="/profile" id="profileLink" class="nav-icon-link">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <span>Profile</span>
+      </a>
+      <button id="logoutBtn" class="nav-icon-link logout-btn">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        <span>Logout</span>
+      </button>
     </nav>
   </header>
 
@@ -113,8 +127,18 @@
     </div>
   </div>
 
+  <div id="faceReminder" class="face-reminder">
+    <h3>Register Your Face</h3>
+    <p>Add a face scan to secure login with face authentication. You can register it now from this reminder or later from your profile.</p>
+    <div class="modal-actions" style="margin-top:0">
+      <button type="button" id="laterFaceBtn" style="background:#fff;border:1px solid #ccc;padding:10px 16px;border-radius:8px;cursor:pointer;">Later</button>
+      <button type="button" id="registerFaceBtn" style="background: linear-gradient(90deg, #4dd0e1, #00bfa5); color:#fff; border:none; padding:10px 16px; border-radius:8px; cursor:pointer; font-weight:600;">Register Face</button>
+    </div>
+  </div>
+
   <script>
     console.log('Dashboard script loaded');
+    const faceReminder = document.getElementById('faceReminder');
     
     // Check authentication
     async function checkAuth() {
@@ -147,6 +171,11 @@
       }
 
       document.getElementById('userName').textContent = user.name;
+      if (!user.face_registered) {
+        faceReminder.classList.add('open');
+      } else {
+        faceReminder.classList.remove('open');
+      }
       console.log('Username set to:', user.name);
 
       console.log('Fetching dashboard stats...');
@@ -225,6 +254,13 @@
       window.location.href = '/interview?' + qs.toString();
     });
 
+    document.getElementById('registerFaceBtn').addEventListener('click', () => {
+      window.location.href = '/face-register';
+    });
+    document.getElementById('laterFaceBtn').addEventListener('click', () => {
+      faceReminder.classList.remove('open');
+    });
+
     // Logout
     document.getElementById('logoutBtn').addEventListener('click', async () => {
       try {
@@ -235,15 +271,7 @@
       }
     });
 
-    // Navigation links (placeholders for now)
-    document.getElementById('practiceLink').addEventListener('click', (e) => {
-      e.preventDefault();
-      document.getElementById('openModalBtn').click();
-    });
-    document.getElementById('testLink').addEventListener('click', (e) => {
-      e.preventDefault();
-      document.getElementById('openModalBtn').click();
-    });
+    // Navigation links
     const historyLink = document.getElementById('historyLink');
     if (historyLink) {
       historyLink.addEventListener('click', (e) => {

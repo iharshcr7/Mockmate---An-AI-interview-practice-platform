@@ -1,7 +1,7 @@
 import os
 from contextlib import contextmanager
 from urllib.parse import quote_plus
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.orm import sessionmaker, scoped_session
 from models import Base
 
@@ -37,7 +37,28 @@ db_session = scoped_session(SessionLocal)
 def init_db():
     """Create all tables in the database"""
     Base.metadata.create_all(bind=engine)
+    _ensure_user_columns()
     print("Database tables created successfully!")
+
+
+def _ensure_user_columns():
+    inspector = inspect(engine)
+    if 'users' not in inspector.get_table_names():
+        return
+
+    columns = {column["name"] for column in inspector.get_columns("users")}
+    statements = []
+    if "face_image_path" not in columns:
+        statements.append("ALTER TABLE users ADD COLUMN face_image_path VARCHAR(255) NULL")
+    if "face_registered_at" not in columns:
+        statements.append("ALTER TABLE users ADD COLUMN face_registered_at DATETIME NULL")
+
+    if not statements:
+        return
+
+    with engine.begin() as connection:
+        for statement in statements:
+            connection.execute(text(statement))
 
 
 def drop_db():
